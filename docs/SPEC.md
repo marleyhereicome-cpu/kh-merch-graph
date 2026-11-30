@@ -243,7 +243,21 @@ Web版（merchgraph.app）の Worker が、`from_path` へのアクセスを `to
 | banner | 写真がまだ無い作品のカード画像（`/hub/…`） |
 | path_aliases | 別名のパス（`|` 区切り。例: `/kimetsu-no-yaiba/`）。正式な path へ 301 転送する |
 
-## 3. MCPツール
+### 2.17 `listing_scope.csv` — 掲載の範囲（2026-11-30）
+ファンメイド掲載ルール §2-2（ブランドが作品やキャラクターを一切示していない品には、当方で作品名を付けない）の運用。catalog.csv の列は増やさない。
+
+| 列 | 内容 |
+|---|---|
+| sku_id | catalog.csv の sku_id（必須。catalog.csv に無いとエラー・重複はエラー） |
+| scope | `brand_only` だけ |
+| reason | 印を付けた理由（例：ブランドの商品名・説明・URL に作品名もキャラ名も無い） |
+| date | 印を付けた日（YYYY-MM-DD） |
+
+- **brand_only の品は出さない**：作品のページ（一覧・件数・JavaScript なしの一覧）、作品のまとめのページ（browse・シリーズ・キャラクター）、サイトマップ、ファーストビュー（shelf.json）・季節の棚、MCP の discover（作品での絞り込み）。
+- **brand_only の品も出す（今までどおり）**：ブランドのページ（`/brands/<名前>` の「Other items」）、商品ページ（URL はそのまま。パンくず・題名はブランドの側にし、作品名を付けない）、explain_product・resolve_listing での個別の照会、sku_id での照会（`#item=<sku_id>`）。
+- ファイルに無い品は今までどおり。行を消せば、元の作品のページに戻る。
+- 印付けはデータマージ専用セッションが行う（コードの変更はいらない）。
+
 
 ### 3.1 `resolve_listing`
 入力：`title`(必須), `description`, `price_jpy`, `platform`(`mercari`/`yahoo`/`surugaya`/`mandarake`/`other`), `url`(任意・保存しない)

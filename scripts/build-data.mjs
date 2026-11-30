@@ -26,6 +26,8 @@ const FILES = [
   "redirects.csv",
   // 作品マスタ（2026-11-11）。MCP のツール説明・llms.txt の対応作品一覧と、Web版の Worker の URL が読む。
   "ips.csv",
+  // 掲載の範囲（2026-11-30〜）。brand_only の品は作品での絞り込み（discover）から外す（scripts/lib/listing-scope.mjs）。
+  "listing_scope.csv",
 ];
 
 function main() {

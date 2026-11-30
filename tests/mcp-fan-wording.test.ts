@@ -45,6 +45,8 @@ describe("MCP wording for fan-made items", () => {
     const r = await callTool("explain_product", { sku_id: "sixon-kh-battle-trophy-pins-set" });
     expect(r.official).toBe(false);
     expect(r.acquisition_type).toBe("retail");
+    // 入手経路の説明も返す（resolve_listing と同じ文。2026-11-30〜）
+    expect(r.acquisition).toEqual({ type: "retail", note_en: FAN_ACQ });
     expect(JSON.stringify(r)).not.toMatch(/authorized|Regular retail/);
   });
 
@@ -57,6 +59,12 @@ describe("MCP wording for fan-made items", () => {
       expect(a.note_en).not.toMatch(/authorized|Regular retail/);
       expect(count(a.note_en, /fan-made item/gi)).toBe(1);
     }
+  });
+
+  it("explain_product returns the official wording for official items", async () => {
+    const official = catalog.find((s) => isTrue(s.official) && s.acquisition_type === "retail")!;
+    const r = await callTool("explain_product", { sku_id: official.sku_id });
+    expect(r.acquisition).toEqual({ type: "retail", note_en: "Regular retail item, sold directly by the maker or an authorized retailer." });
   });
 
   it("official rows keep their wording", () => {

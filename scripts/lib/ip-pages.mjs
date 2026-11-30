@@ -12,6 +12,7 @@
 //   「公式もファンメイドも」のように、ファンメイドがある作品だけで言える文は、件数を見て切り替える（fact1）。
 // 差し込む値はそのまま入れる（エスケープしない）。strings.json の ja の値は JS の '...' の中に入るので、
 // ' と改行を含めないこと（validateIpConfig が確かめる）。
+import { brandOnlySet } from "./listing-scope.mjs";
 import { NO_PHOTO_CLIENT_JS, NO_PHOTO_URL_RE } from "./no-photo.mjs";
 import { FAN_MADE_NOTE_EN, FAN_MADE_NOTE_JA } from "./fan-note.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -132,7 +133,9 @@ export function catalogCounts(ip) {
     catalogCache = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
   }
   if (!catalogCache) return { total: null, fanMade: null };
-  const rows = catalogCache.filter((r) => r.ip === ip);
+  // brand_only の品（data/listing_scope.csv）は作品の件数に数えない（2026-11-30〜）
+  const brandOnly = brandOnlySet(ROOT);
+  const rows = catalogCache.filter((r) => r.ip === ip && !brandOnly.has(r.sku_id));
   return { total: rows.length, fanMade: rows.filter((r) => String(r.official) === "false").length };
 }
 

@@ -12,6 +12,7 @@
 // 使い方: npm run build:data のあとに npm run build:pages（デプロイの workflow でも同じ順に実行する）。
 // 入力: src/data/catalog.json・product_lines.json（build:data の出力）と、各作品の images.json。
 
+import { brandOnlySet, seriesVisible } from "./lib/listing-scope.mjs";
 import { itemLastmodResolver, maxDate } from "./lib/lastmod.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { FALLBACK_IMAGE_RE, loadIps, seriesFromIps } from "./lib/ips.mjs";
@@ -276,7 +277,9 @@ export function titleSuffixes(items, lines) {
 }
 
 // ---- 1商品ぶんのページ ----
-function renderItem(s, line, images, series, titleSuffix = "", related = "") {
+// brandOnly：data/listing_scope.csv で brand_only の品のブランド（{ name, path }）。2026-11-30〜。
+// このときは作品名を付けず（ファンメイド掲載ルール §2-2）、パンくず・題名・要約・フッターをブランドの側にする。URL はそのまま。
+function renderItem(s, line, images, series, titleSuffix = "", related = "", brandOnly = null) {
   const CATALOG_PATH = series.path;
   const official = isTrue(s.official);
   const verified = isTrue(s.verified);
@@ -299,7 +302,7 @@ function renderItem(s, line, images, series, titleSuffix = "", related = "") {
 
   const summary = [
     `${name}${nameJa ? ` (${nameJa})` : ""}:`,
-    official ? `official ${series.name} merchandise` : `unofficial, fan-made ${series.name} merchandise`,
+    official ? `official ${series.name} merchandise` : brandOnly ? `unofficial, fan-made merchandise by ${brandOnly.name}` : `unofficial, fan-made ${series.name} merchandise`,
     `released in ${region}${release ? ` (${release.slice(0, 7)})` : ""}.`,
     price.amount ? `Original price ${price.text}.` : `${price.text}.`,
     official ? `${availabilityText(official, hint)}.` : availabilityText(official, hint),
@@ -360,14 +363,22 @@ function renderItem(s, line, images, series, titleSuffix = "", related = "") {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Merchgraph", item: `${ORIGIN}/` },
-          { "@type": "ListItem", position: 2, name: series.name, item: `${ORIGIN}${CATALOG_PATH}` },
-          { "@type": "ListItem", position: 3, name, item: url },
+          ...(brandOnly
+            ? [
+                { "@type": "ListItem", position: 2, name: "Fan-made brands", item: ORIGIN + BRANDS_PATH },
+                { "@type": "ListItem", position: 3, name: brandOnly.name, item: ORIGIN + brandOnly.path },
+                { "@type": "ListItem", position: 4, name, item: url },
+              ]
+            : [
+                { "@type": "ListItem", position: 2, name: series.name, item: `${ORIGIN}${CATALOG_PATH}` },
+                { "@type": "ListItem", position: 3, name, item: url },
+              ]),
         ],
       },
     ],
   };
   const ldText = JSON.stringify(ld).replace(/</g, "\\u003c");
-  const title = `${name}${titleSuffix ? ` (${titleSuffix})` : ""} | Merchgraph | ${series.name}`;
+  const title = `${name}${titleSuffix ? ` (${titleSuffix})` : ""} | Merchgraph | ${brandOnly ? brandOnly.name : series.name}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -396,7 +407,7 @@ ${PAGE_CSS}</style>
   <nav><a href="${CATALOG_PATH}">Browse the catalog</a><a href="${CATALOG_PATH}check?src=item">Check a listing</a></nav>
 </header>
 <main>
-  <div class="crumbs"><a href="/">Merchgraph</a> › <a href="${CATALOG_PATH}">${esc(series.name)}</a></div>
+  <div class="crumbs"><a href="/">Merchgraph</a> › ${brandOnly ? `<a href="${BRANDS_PATH}">Fan-made brands</a> › <a href="${esc(brandOnly.path)}">${esc(brandOnly.name)}</a>` : `<a href="${CATALOG_PATH}">${esc(series.name)}</a>`}</div>
   <h1>${esc(name)}</h1>
   ${nameJa ? `<p class="ja" lang="ja">${esc(nameJa)}</p>` : ""}
   <div class="tags">
@@ -438,8 +449,11 @@ ${PAGE_CSS}</style>
   <a class="cta" href="${esc(catalogLink)}">See it in the catalog (search links, share, report a mistake) ›</a>
 </main>
 <footer>
-  <p>An independent fan project. Not affiliated with, endorsed or sponsored by ${esc(series.rights)}, or any maker, shop, marketplace or shipping service mentioned here. Nothing is sold on this site.</p>
-  <p>${esc(series.name)} and all related names, characters, logos and artwork belong to their respective owners. Prices and availability are for reference and may be out of date. Rights holders: legal@merchgraph.app (<a href="/takedown">takedown requests</a>)</p>
+  ${brandOnly
+    ? `<p>An independent fan project. Not affiliated with, endorsed or sponsored by the rights holders of any series listed here, or by any brand, maker, shop, marketplace or shipping service mentioned here. Nothing is sold on this site.</p>
+  <p>All series titles, characters, names, logos and artwork belong to their respective owners. Prices and availability are for reference and may be out of date. Rights holders: legal@merchgraph.app (<a href="/takedown">takedown requests</a>)</p>`
+    : `<p>An independent fan project. Not affiliated with, endorsed or sponsored by ${esc(series.rights)}, or any maker, shop, marketplace or shipping service mentioned here. Nothing is sold on this site.</p>
+  <p>${esc(series.name)} and all related names, characters, logos and artwork belong to their respective owners. Prices and availability are for reference and may be out of date. Rights holders: legal@merchgraph.app (<a href="/takedown">takedown requests</a>)</p>`}
 </footer>
 ${outboundClickScript(series.ip)}
 </body>
@@ -811,12 +825,13 @@ function brandItemLi(s, seriesByIp, lines) {
   return `<li>${esc(nameOf(s))}</li>`;
 }
 
-function renderBrand(b, seriesByIp, lines) {
+function renderBrand(b, seriesByIp, lines, brandOnly = new Set()) {
   const url = ORIGIN + b.path;
   const groups = new Map();
   for (const s of b.items) {
     const x = seriesByIp.get(s.ip);
-    const key = x && x.publish ? x.ip : "";
+    // brand_only の品（data/listing_scope.csv）は作品ごとのまとまりに入れず「Other items」へ
+    const key = x && x.publish && !brandOnly.has(s.sku_id) ? x.ip : "";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(s);
   }
@@ -854,7 +869,7 @@ function renderBrand(b, seriesByIp, lines) {
   });
 }
 
-function renderBrandIndex(brands, seriesByIp) {
+function renderBrandIndex(brands, seriesByIp, brandOnly = new Set()) {
   const url = ORIGIN + BRANDS_PATH;
   const total = brands.reduce((a, b) => a + b.items.length, 0);
   const intro = `Independent brands that design their own merchandise for fans. ${brands.length} ${brands.length === 1 ? "brand" : "brands"} and ${total} items so far. Their items are labelled fan-made and are not official merchandise.`;
@@ -866,7 +881,7 @@ function renderBrandIndex(brands, seriesByIp) {
       breadcrumbLd([["Merchgraph", `${ORIGIN}/`], ["Fan-made brands", url]]),
     ],
   };
-  const seriesNames = (b) => [...new Set(b.items.map((s) => seriesByIp.get(s.ip)).filter((x) => x && x.publish).map((x) => x.name))].sort();
+  const seriesNames = (b) => [...new Set(b.items.filter((s) => !brandOnly.has(s.sku_id)).map((s) => seriesByIp.get(s.ip)).filter((x) => x && x.publish).map((x) => x.name))].sort();
   const body = `  <h1>Fan-made brands</h1>
   <p class="lead">${esc(intro)}</p>
   <section class="list">
@@ -889,7 +904,8 @@ function brandRelated(s, brand, seriesByIp) {
 }
 
 // ---- 実行 ----
-export function buildItemPages({ write = true, series = SERIES, catalog = readJson("src/data/catalog.json"), lastmodOf } = {}) {
+// brandOnly：data/listing_scope.csv の brand_only の sku_id（テストでは差し替えられる。2026-11-30〜）
+export function buildItemPages({ write = true, series = SERIES, catalog = readJson("src/data/catalog.json"), lastmodOf, brandOnly = brandOnlySet() } = {}) {
   const lines = new Map(readJson("src/data/product_lines.json").map((l) => [l.line_id, l]));
   const live = series.filter((x) => x.publish);
   // サイトマップの lastmod：そのページの中身（データの行）が最後に変わった日（scripts/lib/lastmod.mjs。取れなければ出さない）
@@ -906,8 +922,10 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
   const allLive = [];
   for (const x of live) {
     const images = readJsonOr(x.images, {});
-    const items = catalog.filter((s) => s.ip === x.ip);
-    const suffixes = titleSuffixes(items, lines);
+    // allItems：商品ページを作る品（URL は変えない）。items：作品のページ・まとめ・サイトマップに出す品（brand_only を除く）
+    const allItems = catalog.filter((s) => s.ip === x.ip);
+    const items = seriesVisible(allItems, brandOnly);
+    const suffixes = titleSuffixes(allItems, lines);
     const cols = collectionsFor(items, lines, x);
     const byLine = new Map();
     const byCharSlug = new Map();
@@ -926,9 +944,11 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
       pageByLine: new Map(cols.seriesPages.map((p) => [p.id, p])),
       pageByChar: new Map(cols.characterPages.map((p) => [p.id, p])),
     };
-    for (const s of items) {
-      const related = [brandRelated(s, brandOf.get(s.sku_id), seriesByIp), relatedFor(s, ctx)].filter(Boolean).join("\n  ");
-      pages.push({ sku: s.sku_id, series: x, html: renderItem(s, lines.get(s.line_id), images, x, suffixes.get(s.sku_id), related) });
+    for (const s of allItems) {
+      const only = brandOnly.has(s.sku_id) ? brandOf.get(s.sku_id) || null : null;
+      // brand_only の品には、作品のつながり（同じライン・同じキャラ）を出さず、ブランドのほかの品だけを出す
+      const related = [brandRelated(s, brandOf.get(s.sku_id), seriesByIp), only ? "" : relatedFor(s, ctx)].filter(Boolean).join("\n  ");
+      pages.push({ sku: s.sku_id, series: x, brandOnly: !!only, html: renderItem(s, lines.get(s.line_id), images, x, suffixes.get(s.sku_id), related, only) });
     }
     const collectionPages = [...cols.seriesPages, ...cols.characterPages].map((p) => ({ ...p, series: x, html: renderCollection(p, x, lines) }));
     collections.push(...collectionPages, { kind: "browse", id: "browse", path: browsePath(x), series: x, html: renderBrowse(x, items, lines, cols) });
@@ -946,8 +966,8 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
   urls[0].lastmod = newest(allLive);
   // ファンメイドのブランドのページ
   const brandPages = brands.length
-    ? [{ kind: "brands", id: "brands", path: BRANDS_PATH, html: renderBrandIndex(brands, seriesByIp), items: brands.flatMap((b) => b.items) },
-       ...brands.map((b) => ({ kind: "brand", id: b.slug, path: b.path, html: renderBrand(b, seriesByIp, lines), items: b.items }))]
+    ? [{ kind: "brands", id: "brands", path: BRANDS_PATH, html: renderBrandIndex(brands, seriesByIp, brandOnly), items: brands.flatMap((b) => b.items) },
+       ...brands.map((b) => ({ kind: "brand", id: b.slug, path: b.path, html: renderBrand(b, seriesByIp, lines, brandOnly), items: b.items }))]
     : [];
   urls.push(...brandPages.map((p) => ({ loc: ORIGIN + p.path, lastmod: newest(p.items) })));
   const sitemap =
@@ -980,7 +1000,7 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
     writeFileSync(join(ROOT, "web/sitemap.xml"), sitemap);
   }
   return {
-    pages: pages.map(({ sku, series: x, html }) => ({ sku, ip: x.ip, html })),
+    pages: pages.map(({ sku, series: x, brandOnly: only, html }) => ({ sku, ip: x.ip, brandOnly: only, html })),
     collections: collections.map(({ kind, id, path, series: x, html, items }) => ({ kind, id, path, ip: x.ip, html, count: items?.length ?? 0 })),
     brands: brandPages.map(({ kind, id, path, html, items }) => ({ kind, id, path, html, count: items.length })),
     sitemap,
