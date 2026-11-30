@@ -109,10 +109,16 @@ describe(`a trial brand_only row (${SKU})`, () => {
     expect(p.html).not.toContain("unofficial, fan-made Kingdom Hearts merchandise");
     expect(p.html).toMatch(/<title>[^<]*\| Merchgraph \| Sugoi Collection<\/title>/);
     expect(p.html).toContain("<h2>More from Sugoi Collection</h2>");
+    // 「See it in the catalog」（作品のカタログ）の代わりに、ブランドのページへのリンク（2026-11-30〜）
+    expect(p.html).not.toContain("/kingdomhearts/#item=");
+    expect(p.html).not.toContain("See it in the catalog");
+    expect(p.html).toContain('<a class="cta" href="/brands/sugoi-collection">See all items from Sugoi Collection ›</a>');
     // 印の無い品は今までどおり
     const plain = before.pages.find((x) => x.sku === SKU)!;
     expect(plain.brandOnly).toBe(false);
     expect(plain.html).toContain("unofficial, fan-made Kingdom Hearts merchandise");
+    expect(plain.html).toContain(`<a class="cta" href="/kingdomhearts/#item=${SKU}">See it in the catalog (search links, share, report a mistake) ›</a>`);
+    expect(plain.html).not.toContain("See all items from");
   });
 
   it("is listed on the brand page under Other items, not under the series", () => {

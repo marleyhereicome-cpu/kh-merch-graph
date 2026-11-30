@@ -298,6 +298,7 @@ function renderItem(s, line, images, series, titleSuffix = "", related = "", bra
   const release = line?.release_date || "";
   const maker = line?.maker || "";
   const url = ORIGIN + itemPathIn(series, s.sku_id);
+  // brand_only の品（data/listing_scope.csv）は作品のカタログへは送らず、ブランドのページへのリンクにする（2026-11-30〜）
   const catalogLink = `${CATALOG_PATH}#item=${encodeURIComponent(s.sku_id)}`;
 
   const summary = [
@@ -446,7 +447,9 @@ ${PAGE_CSS}</style>
 
   ${related}
 
-  <a class="cta" href="${esc(catalogLink)}">See it in the catalog (search links, share, report a mistake) ›</a>
+  ${brandOnly
+    ? `<a class="cta" href="${esc(brandOnly.path)}">See all items from ${esc(brandOnly.name)} ›</a>`
+    : `<a class="cta" href="${esc(catalogLink)}">See it in the catalog (search links, share, report a mistake) ›</a>`}
 </main>
 <footer>
   ${brandOnly
