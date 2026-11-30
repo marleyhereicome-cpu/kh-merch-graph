@@ -53,11 +53,21 @@ async function callTool(name: string, args: unknown) {
 }
 
 describe("data/listing_scope.csv", () => {
-  it("is committed empty (header only); marking items is the data session's job", () => {
-    expect(readFileSync("data/listing_scope.csv", "utf8").trim()).toBe(LISTING_SCOPE_COLUMNS.join(","));
-    expect(loadListingScope()).toEqual([]);
-    expect(listingScope).toEqual([]);
-    expect(brandOnlySkus.size).toBe(0);
+  // 2026-11-30：データマージ専用セッションが、作品名を示していない Sugoi の43件に印を付けた
+  // （claude/作品名を示していないファンメイド_一覧_2026-11-27.md の A 35件・B 8件）
+  it("has the header and only brand_only rows for fan-made catalog items", () => {
+    expect(readFileSync("data/listing_scope.csv", "utf8").split("\n")[0].trim()).toBe(LISTING_SCOPE_COLUMNS.join(","));
+    const rows = loadListingScope() as { sku_id: string; scope: string; reason: string }[];
+    expect(rows).toHaveLength(43);
+    expect(listingScope).toHaveLength(43);
+    expect(brandOnlySkus.size).toBe(43);
+    for (const r of rows) {
+      expect(r.scope).toBe("brand_only");
+      expect(r.reason).toBe("掲載ルール§2-2：ブランドが作品名を示していない");
+      const s = catalog.find((x) => x.sku_id === r.sku_id);
+      expect(s, r.sku_id).toBeDefined();
+      expect(s!.official.trim().toLowerCase(), r.sku_id).toBe("false");
+    }
     expect(catalog.some((s) => s.sku_id === SKU)).toBe(true);
   });
   it("brand_only rows are read from the file", () => {

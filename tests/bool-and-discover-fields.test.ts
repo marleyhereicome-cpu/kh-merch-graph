@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import worker, { type Env } from "../src/worker.js";
 import { catalog } from "../src/lib/store.js";
+import { brandOnlySkus } from "../src/lib/listing-scope.js";
 import { isTrue, splitPipe } from "../src/lib/types.js";
 import { discoverCatalog } from "../src/tools/discover.js";
 
@@ -49,7 +50,8 @@ describe("discover のカード用の項目", () => {
   const bySku = new Map(catalog.map((s) => [s.sku_id, s]));
 
   it("全商品が6項目を explain_product と同じ形で持つ", () => {
-    expect(items.length).toBe(catalog.filter((s) => s.ip === "kingdom-hearts").length);
+    // brand_only の品（data/listing_scope.csv）は作品での絞り込みに出さない（2026-11-30〜）
+    expect(items.length).toBe(catalog.filter((s) => s.ip === "kingdom-hearts" && !brandOnlySkus.has(s.sku_id)).length);
     for (const item of items) {
       const s = bySku.get(item.sku_id)!;
       expect(item.official, item.sku_id).toBe(isTrue(s.official));

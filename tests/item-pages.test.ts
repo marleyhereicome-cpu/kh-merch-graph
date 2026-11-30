@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error -- plain .mjs build script without type declarations
 import { buildItemPages, MIN_COLLECTION, SERIES, slugOf, titleSuffixes } from "../scripts/build-item-pages.mjs";
 import { catalog } from "../src/lib/store.js";
+import { brandOnlySkus } from "../src/lib/listing-scope.js";
 
 // 商品ごとの静的ページ（2026-10-28）：検索エンジン・AI が商品単位で読めるページ。
 type Collection = { kind: string; id: string; path: string; html: string; count: number; ip: string };
@@ -17,7 +18,8 @@ describe("item pages", () => {
   it("one page per Kingdom Hearts catalog item, all listed in the sitemap", () => {
     const skus = catalog.filter((s) => s.ip === "kingdom-hearts").map((s) => s.sku_id);
     expect(pages.map((p) => p.sku).sort()).toEqual([...skus].sort());
-    for (const sku of skus) expect(sitemap).toContain(`https://merchgraph.app/kingdomhearts/item/${encodeURIComponent(sku)}</loc>`);
+    // brand_only の品（data/listing_scope.csv）は商品ページはあるが、作品のサイトマップには載せない（2026-11-30〜）
+    for (const sku of skus.filter((x) => !brandOnlySkus.has(x))) expect(sitemap).toContain(`https://merchgraph.app/kingdomhearts/item/${encodeURIComponent(sku)}</loc>`);
     expect(sitemap).toContain("<loc>https://merchgraph.app/kingdomhearts/</loc>");
     // ルートは作品を選ぶハブページ（2026-11-02〜）
     expect(sitemap).toContain("<loc>https://merchgraph.app/</loc>");
@@ -54,7 +56,7 @@ describe("item pages", () => {
       expect(typeof props.official_license).toBe("boolean");
       expect(typeof props.verified).toBe("boolean");
       expect(html).toContain(`href="/kingdomhearts/#item=${encodeURIComponent(sku)}"`);
-      expect(html).toContain("Not affiliated with, endorsed or sponsored by Square Enix, Disney");
+      if (!brandOnlySkus.has(sku)) expect(html).toContain("Not affiliated with, endorsed or sponsored by Square Enix, Disney");
     }
   });
 
@@ -118,7 +120,7 @@ describe("item page titles", () => {
 
 // 商品ページへ届く道（2026-11-10）：まとめページ（ライン・キャラクター）、全商品の一覧、商品ページどうしのリンク。
 describe("collection pages and internal links", () => {
-  const kh = catalog.filter((s) => s.ip === "kingdom-hearts");
+  const kh = catalog.filter((s) => s.ip === "kingdom-hearts" && !brandOnlySkus.has(s.sku_id)); // brand_only は作品の一覧に出さない（2026-11-30〜）
   const browse = collections.find((c) => c.kind === "browse")!;
   it("there are series and character pages, each with at least MIN_COLLECTION items, in the sitemap", () => {
     const series = collections.filter((c) => c.kind === "series");
