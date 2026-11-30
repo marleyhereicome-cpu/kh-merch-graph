@@ -30,7 +30,7 @@ const FILES = new Set([
   "/kingdomhearts/images/games/kh1-ps2-standard-jp.png",
   "/llms.txt",
   "/contact.html",
-  "/kh-fallback-logo.png",
+  "/no-photo.svg",
   "/404.html",
 ]);
 const ASSETS = {
@@ -87,7 +87,7 @@ describe("URL の振り分け（merchgraph.app）", () => {
   it("ルート直下に実在するファイルはそのまま返す", async () => {
     expect(await body(await get("https://merchgraph.app/llms.txt"))).toBe("file:/llms.txt");
     expect(await body(await get("https://merchgraph.app/contact"))).toBe("file:/contact.html");
-    expect(await body(await get("https://merchgraph.app/kh-fallback-logo.png"))).toBe("file:/kh-fallback-logo.png");
+    expect(await body(await get("https://merchgraph.app/no-photo.svg"))).toBe("file:/no-photo.svg");
   });
   it("無いものは 404。本文は専用の 404 ページ（ステータスは 404 のまま）", async () => {
     for (const u of ["https://merchgraph.app/nope", "https://merchgraph.app/kingdomhearts/item/", "https://merchgraph.app/kingdomhearts/nope", "https://merchgraph.app/404"]) {

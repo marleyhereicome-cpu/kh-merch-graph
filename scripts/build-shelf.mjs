@@ -11,6 +11,7 @@
 //   5. 迷ったら試用版（/kingdomhearts/shelf、2026-11-10 に削除）の19点を優先し、それでも同じなら sku_id 順（毎回同じ結果になる）。
 // 作品を増やすときは ip-config/<ip>/shelf.json を置く（下の SHELVES）。
 
+import { NO_PHOTO_URL_RE } from "./lib/no-photo.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,7 +50,7 @@ export function shelfCandidates(catalog, lines, images, ip) {
   for (const s of catalog) {
     if (s.ip !== ip || String(s.official).toLowerCase() !== "true") continue;
     const img = images[s.sku_id];
-    if (typeof img !== "string" || !/^https?:\/\//.test(img) || /fallback|kh-logo/.test(img)) continue;
+    if (typeof img !== "string" || !/^https?:\/\//.test(img) || NO_PHOTO_URL_RE.test(img.split(/[?#]/)[0])) continue;
     if (HOTLINK_BLOCKED_HOSTS.includes(hostOf(img))) continue;
     const line = lineById.get(s.line_id) || {};
     const date = String(line.release_date || "");
