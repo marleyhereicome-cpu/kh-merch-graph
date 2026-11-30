@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { catalog, productLines, ipTerms, channels } from "../lib/store.js";
-import { buildAvailabilityInfo, buildRegionInfo, buildShippingInfo } from "../lib/acquisition.js";
+import { buildAcquisitionInfo, buildAvailabilityInfo, buildRegionInfo, buildShippingInfo } from "../lib/acquisition.js";
 import { resolveCandidates } from "../lib/resolve.js";
 import { splitPipe, isTrue } from "../lib/types.js";
 import { localPriceOf } from "../lib/price.js";
@@ -26,7 +26,7 @@ export function registerExplainProductTool(server: McpServer, onUsage?: UsageLog
         `Get the full record for one catalog item (${liveSeriesNames()}). Pass a sku_id from discover/resolve_listing ` +
         "(e.g. {sku_id: \"ichiban-kuji-kh-2018-a\"}), or a free-text query such as {query: \"Sora Bring Arts Halloween Town\"} " +
         "to get the best match. Returns names (en/ja), product line (maker, line type, release date), characters, original " +
-        "price (msrp_jpy, price_local, currency, price_basis), acquisition_type (retail, kuji, prize, …), availability " +
+        "price (msrp_jpy, price_local, currency, price_basis), acquisition_type (retail, kuji, prize, …) with acquisition (type + note_en: how the item was sold), availability " +
         "(hint + confidence), typical_channels, shipping (whether it is only sold at shops that ship within Japan, so a " +
         "shipping-forwarding service is needed from abroad; costs are not calculated; for Mercari/Suruga-ya items a note that " +
         "Mercari's global app may allow direct purchase in some countries), size/weight, re-release dates, official (licensed or fan-made), verified " +
@@ -99,6 +99,8 @@ export function registerExplainProductTool(server: McpServer, onUsage?: UsageLog
         // くじ・ガチャは「1回の値段」（2026-11-12、F-15）
         ...(priceNoteOf(sku) ? { price_note_en: priceNoteOf(sku) } : {}),
         acquisition_type: sku.acquisition_type,
+        // 入手経路の説明（resolve_listing と同じ文。ファンメイドの品はファンメイド用の文。2026-11-30〜）
+        acquisition: buildAcquisitionInfo(sku, catalog),
         region: buildRegionInfo(sku),
         platform: sku.platform || null,
         edition: sku.edition || null,

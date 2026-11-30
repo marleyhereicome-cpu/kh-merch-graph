@@ -82,6 +82,11 @@ ip-config/<ip>/  作品ごとの設定（文言の差分・季節企画・BGM・
   王冠型のカード（cardStyle: crown）とカードの棚は KH 専用。ほかの作品は既定の plain か、その作品用に決めた形。
   2026-11-12 より後に公開する作品は、design.json が approved（Marley 承認済み）でないとビルドが止まる。
 
+### 作品を示していないファンメイドの品（`data/listing_scope.csv`、2026-11-30〜）
+- ファンメイド掲載ルール §2-2 の運用。ブランドが作品やキャラクターを一切示していない品は、このファイルに `sku_id,brand_only,<理由>,<日付>` の1行を足す（catalog.csv の列は増やさない）。
+- その品は、作品のページ・まとめのページ・サイトマップ・ファーストビュー・discover から外れ、ブランドのページの「Other items」にだけ出る。商品ページの URL と explain_product・resolve_listing の個別の照会はそのまま。詳しくは docs/SPEC.md §2.17。
+- validate が、sku_id が catalog.csv にあること・scope の値・重複を点検する。
+
 ## 各Stepの終わり方
 - そのStepで作った・変えたファイルを箇条書きで示し、次にユーザーが自分でやること（あれば）を1〜3行で書く。
 - `git add -A && git commit -m "stepN: ..."` を提案する。

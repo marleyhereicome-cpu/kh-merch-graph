@@ -57,6 +57,8 @@ const SCHEMAS = {
   "redirects.csv": ["from_path", "to_path", "note"],
   // 作品マスタ（2026-11-11）。ハブ・作品ページ・商品ページ・sitemap・MCP の対応作品一覧が読む。
   "ips.csv": ["ip", "path", "status", "coverage", "sort", "name_en", "name_ja", "alt_en", "alt_ja", "aliases", "tagline_en", "tagline_ja", "rights_holders_en", "rights_holders_ja", "accent", "launched", "images", "banner", "path_aliases"],
+  // 掲載の範囲（2026-11-30〜）。scope=brand_only の品は作品のページに出さず、ブランドのページにだけ出す（scripts/lib/listing-scope.mjs）。
+  "listing_scope.csv": ["sku_id", "scope", "reason", "date"],
 };
 
 // 列の値がSPEC.mdで定義された選択肢のいずれかであることを確認する。
@@ -98,6 +100,9 @@ const ENUMS = {
   },
   "out_of_scope_keywords.csv": {
     reason: ["cosplay", "bundle", "reserved_listing", "non_kh", "unofficial"],
+  },
+  "listing_scope.csv": {
+    scope: ["brand_only"],
   },
   "ip_terms.csv": {
     term_type: ["character", "faction", "world", "item", "keyblade", "song", "event", "other"],
@@ -315,6 +320,13 @@ function main() {
         errorCount += dups.length;
       }
     }
+    if (filename === "listing_scope.csv") {
+      const dups = findDuplicates(records, "sku_id");
+      if (dups.length > 0) {
+        console.log(`  ✗ sku_id が重複しています: ${dups.join(", ")}`);
+        errorCount += dups.length;
+      }
+    }
     if (filename === "product_lines.csv") {
       const dups = findDuplicates(records, "line_id");
       if (dups.length > 0) {
@@ -354,6 +366,18 @@ function main() {
           `  ✗ sku_id=${r.sku_id} の line_id="${r.line_id}" が product_lines.csv にありません（product_lines.csv に line_id・maker・line_type・source_url の行を足してください）`
         );
       });
+      errorCount += orphans.length;
+      console.log("");
+    }
+  }
+
+  // listing_scope.csv の sku_id は catalog.csv にある品だけ（2026-11-30〜）
+  if (loaded["listing_scope.csv"] && loaded["catalog.csv"]) {
+    const skuIds = new Set(loaded["catalog.csv"].records.map((r) => r.sku_id));
+    const orphans = loaded["listing_scope.csv"].records.filter((r) => !skuIds.has(r.sku_id));
+    if (orphans.length > 0) {
+      console.log("## listing_scope.csv と catalog.csv の対応");
+      console.log(`  ✗ catalog.csv に無い sku_id があります: ${orphans.map((r) => r.sku_id || "(空)").join(", ")}`);
       errorCount += orphans.length;
       console.log("");
     }

@@ -1,4 +1,5 @@
 // SPEC 3.3 discover — カタログから条件に合う候補SKUを探す（出品の有無は保証しない）。
+import { brandOnlySkus } from "../lib/listing-scope.js";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { catalog, productLines, ipTerms } from "../lib/store.js";
@@ -71,11 +72,14 @@ function itemSummary(s: CatalogSku, matchedTermsBySku?: Map<string, string[]>, w
 
 // MCPツールの登録処理から独立させ、テストしやすくしてある。
 // data はテスト用（カタログの中身に左右されないテストを書くため。2026-11-06）。省略時は本物のカタログ。
+// brandOnly：作品での絞り込みに出さない品（data/listing_scope.csv の brand_only。2026-11-30〜）。テストでは差し替えられる。
 export function discoverCatalog(
   { ip, character, budget_jpy, purpose, limit, terms }: DiscoverInput,
   data: CatalogSku[] = catalog,
-  { withPageUrl = true }: { withPageUrl?: boolean } = {}
+  { withPageUrl = true, brandOnly = brandOnlySkus }: { withPageUrl?: boolean; brandOnly?: ReadonlySet<string> } = {}
 ) {
+  // brand_only の品は、作品ごとの一覧・絞り込みに出さない（ブランドのページと個別の照会にだけ出す）
+  data = data.filter((s) => !brandOnly.has(s.sku_id));
   // ip を省略したら公開中の全作品。カタログに無い作品なら、対象の作品の一覧と説明を返す（2026-11-12、F-15）
   const liveIds = liveIps.map((r) => r.ip);
   const unsupported = ip !== undefined && !data.some((s) => s.ip === ip);

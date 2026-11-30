@@ -13,6 +13,7 @@
 //   web/index.html・web/404.html                     ハブ（トップ）と 404 ページ（templates/hub.html・templates/404.html から。2026-11-12〜）
 //
 // 作品ページの見た目・動きを変えるときは templates/ip/ を直す（web/kingdomhearts/index.html は生成物）。
+import { brandOnlySet, seriesVisible } from "./lib/listing-scope.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,7 +46,8 @@ export function llmsTxt(template, ips) {
   return template.replace("{{seriesStatus}}", status).replace("{{rights}}", rights).replace("{{seriesSections}}", sections);
 }
 
-export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, catalogRows = loadCatalogRows(root) } = {}) {
+// brand_only の品（data/listing_scope.csv、2026-11-30〜）は、作品ページの一覧・件数・ハブの件数に数えない
+export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brandOnly = brandOnlySet(root), catalogRows = seriesVisible(loadCatalogRows(root), brandOnly) } = {}) {
   const tpl = (f) => readFileSync(join(root, "templates", "ip", f), "utf8");
   const templates = { "index.html": tpl("index.html"), "check.html": tpl("check.html") };
   const pages = [];

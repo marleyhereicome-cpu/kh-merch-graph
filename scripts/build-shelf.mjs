@@ -11,6 +11,7 @@
 //   5. 迷ったら試用版（/kingdomhearts/shelf、2026-11-10 に削除）の19点を優先し、それでも同じなら sku_id 順（毎回同じ結果になる）。
 // 作品を増やすときは ip-config/<ip>/shelf.json を置く（下の SHELVES）。
 
+import { brandOnlySet, seriesVisible } from "./lib/listing-scope.mjs";
 import { NO_PHOTO_URL_RE } from "./lib/no-photo.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -125,8 +126,9 @@ export function pickShelf(candidates, { size, prefer = [] }) {
   return picked.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.sku < b.sku ? -1 : 1));
 }
 
-export function buildShelves({ write = true } = {}) {
-  const catalog = readJson("src/data/catalog.json");
+// brandOnly：data/listing_scope.csv の brand_only の品はファーストビューに出さない（2026-11-30〜）
+export function buildShelves({ write = true, brandOnly = brandOnlySet() } = {}) {
+  const catalog = seriesVisible(readJson("src/data/catalog.json"), brandOnly);
   const lines = readJson("src/data/product_lines.json");
   const results = [];
   for (const shelf of SHELVES) {
