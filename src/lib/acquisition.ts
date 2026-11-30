@@ -36,7 +36,10 @@ export function buildAcquisitionInfo(sku: CatalogSku, catalog?: CatalogSku[]): A
   const type = sku.acquisition_type;
   if (!type) return null;
 
-  let note = ACQUISITION_NOTES[type] ?? `Acquisition type: ${type}.`;
+  // 非公式品（official=false）は、公式品の言い方（Regular retail item・authorized retailer）を使わず、ファンメイド用の文にする
+  // （2026-11-30〜）。acquisition_type の値はそのまま返す。
+  const official = isTrue(sku.official);
+  let note = official ? ACQUISITION_NOTES[type] ?? `Acquisition type: ${type}.` : FAN_MADE_ACQUISITION_NOTE_EN;
 
   if ((type === "bonus" || type === "furoku" || type === "novelty") && sku.bonus_of) {
     note += ` Bundled with: ${sku.bonus_of}.`;
@@ -50,7 +53,7 @@ export function buildAcquisitionInfo(sku: CatalogSku, catalog?: CatalogSku[]): A
   }
 
   // 非公式品（official=false）は、入手経路の説明に公式品ではない旨を必ず添える。
-  if (!isTrue(sku.official)) note += ` ${FAN_MADE_NOTE_EN}`;
+  if (!official) note += ` ${FAN_MADE_NOTE_EN}`;
 
   return { type, note_en: note };
 }
@@ -178,6 +181,8 @@ export interface AvailabilityInfo {
 // ライセンスの有無を言い切らない。Web版（scripts/lib/ip-pages.mjs・scripts/build-item-pages.mjs）と同じ文。
 export const FAN_MADE_NOTE_EN = "Fan-made item. Not an official product. Merchgraph is not affiliated with the rights holders.";
 export const FAN_MADE_NOTE_JA = "ファンメイドの品です。公式商品ではありません。Merchgraph は権利者と提携していません。";
+// ファンメイドの品の入手経路の説明（公式品の ACQUISITION_NOTES とは分ける。2026-11-30〜）
+export const FAN_MADE_ACQUISITION_NOTE_EN = "Sold by the fan-made brand itself (see source_url).";
 
 // ファンメイド（official=false）の在庫は追わない（claude/ファンメイド掲載ルール.md §4、2026-11-26〜）。
 // 「販売終了」などの状況は出さず、いつもこの一文を返す。Web版のカード・商品ページと同じ文。

@@ -129,7 +129,7 @@ describe("the fan-made note names no rights holder", () => {
     expect(MCP_FAN_NOTE).toBe(EN);
     const fan = catalog.find((s) => !isTrue(s.official))!;
     expect(buildAcquisitionInfo(fan)?.note_en).toContain(EN);
-    expect(readFileSync("src/tools/resolve_listing.ts", "utf8")).toContain("message_en: `The top match is a fan-made item in this catalog. ${FAN_MADE_NOTE_EN}`");
+    expect(readFileSync("src/tools/resolve_listing.ts", "utf8")).toContain("message_en: FAN_MADE_NOTE_EN,");
   });
   it("appears on fan-made item pages and series pages, and 'not licensed by' appears nowhere", () => {
     const fanIds = new Set(catalog.filter((s) => !isTrue(s.official)).map((s) => s.sku_id));
