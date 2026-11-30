@@ -106,3 +106,13 @@ describe("resolve_listing の定価（外貨の商品）", () => {
     expect(info).not.toHaveProperty("currency");
   });
 });
+
+describe("タイバーツ（THB、2026-11-30 追加）", () => {
+  it("THB の価格も円に換算できる（1,990 THB → 1990 × レート、四捨五入）", () => {
+    const rates = loadFxRates("data");
+    expect(rates.get("THB")?.rate).toBe(4.72);
+    const r = deriveMsrpJpy({ currency: "THB", price_local: "1990", msrp_jpy: "" }, rates);
+    expect(r.problem).toBeNull();
+    expect(r.msrp_jpy).toBe(String(Math.round(1990 * 4.72)));
+  });
+});
