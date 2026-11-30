@@ -15,6 +15,8 @@
 import { itemLastmodResolver, maxDate } from "./lib/lastmod.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { FALLBACK_IMAGE_RE, loadIps, seriesFromIps } from "./lib/ips.mjs";
+import { noPhotoHtml } from "./lib/no-photo.mjs";
+import { FAN_MADE_NOTE_EN } from "./lib/fan-note.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,8 +64,8 @@ const ACQ_EXPLAIN = {
   bonus: "A bonus given with the purchase of another product.",
   furoku: "An extra that came with a magazine.",
 };
-const fanExplain = (series) =>
-  `Not official merchandise: made by a fan brand, not licensed by ${series.rights.replace(/, ([^,]+)$/, " or $1")}. Listed so you know it exists and can tell it apart from official merch.`;
+// ファンメイドの品の注記（2026-11-30〜）：特定の権利者名を挙げてライセンスの有無を言い切らない。全作品で同じ文
+const fanExplain = () => FAN_MADE_NOTE_EN;
 const AVAILABILITY = {
   jp_retail_new: "In shops (Japan)",
   jp_secondhand_only: "Secondhand only (Japan)",
@@ -112,6 +114,14 @@ const PAGE_CSS = `  :root { color-scheme: light; --paper: #F7F3EC; --ink: #1C1B2
   .photo { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; max-width: 320px; margin: 16px 0 4px; }
   .photo img { width: 100%; height: auto; display: block; }
   .credit { font-size: 11px; color: var(--muted); }
+  /* 写真のない商品の代わりの表示（2026-11-30〜、scripts/lib/no-photo.mjs） */
+  .np-wrap { text-align: center; padding: 18px 16px 16px; }
+  .nophoto { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .nophoto .np-icon { width: 128px; height: 128px; }
+  .nophoto .np-title { font-size: 17px; font-weight: 700; color: var(--ink); }
+  .np-more { margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .np-more .np-note { margin: 0 0 6px; }
+  .np-more .np-src { font-weight: 700; }
   .credit a { color: inherit; }
   section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; }
   h2 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
@@ -394,7 +404,10 @@ ${PAGE_CSS}</style>
     <span class="tag">${esc(region)} release</span>
     ${characters ? `<span class="tag">${esc(characters)}</span>` : ""}
   </div>
-  ${img ? `<div class="photo"><img src="${esc(img.url)}" alt="${esc(name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${esc(series.fallbackImage)}';var c=document.getElementById('credit');if(c)c.textContent='';" /></div><div class="credit" id="credit">${img.credit}</div>` : ""}
+  ${img
+    ? `<div class="photo"><img src="${esc(img.url)}" alt="${esc(name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.parentNode.hidden=true;var c=document.getElementById('credit');if(c)c.hidden=true;document.getElementById('nophoto').hidden=false;" /></div><div class="credit" id="credit">${img.credit}</div>
+  <div class="photo np-wrap" id="nophoto" hidden>${noPhotoHtml(s.sku_id, "en", { full: true, sourceUrl: sourceUrlsOf(s.source_url)[0] || "", esc })}</div>`
+    : `<div class="photo np-wrap" id="nophoto">${noPhotoHtml(s.sku_id, "en", { full: true, sourceUrl: sourceUrlsOf(s.source_url)[0] || "", esc })}</div>`}
 
   <section>
     <h2>Original price</h2>
@@ -809,7 +822,7 @@ function renderBrand(b, seriesByIp, lines) {
   }
   const keys = [...groups.keys()].sort((a, c) => (a === "" ? 1 : c === "" ? -1 : seriesByIp.get(a).name.localeCompare(seriesByIp.get(c).name)));
   const n = b.items.length;
-  const intro = `${n} fan-made ${n === 1 ? "item" : "items"} by ${b.name}, an independent brand. These are not official merchandise. Each item page links to the brand's own shop page for it.`;
+  const intro = `${n} fan-made ${n === 1 ? "item" : "items"} by ${b.name}, an independent brand. ${FAN_MADE_NOTE_EN} Each item page links to the brand's own shop page for it.`;
   const shopHost = b.shop ? hostOf(b.shop) : "";
   const ld = {
     "@context": "https://schema.org",

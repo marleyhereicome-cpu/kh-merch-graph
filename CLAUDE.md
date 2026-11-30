@@ -40,7 +40,8 @@
 2. 依頼された商品の `sku_id` の行を探す（例: `"kh3-ps4-standard-jp": "images/games/…",`）。
    編集画面の中で検索できないときは、先に編集前の表示画面でブラウザの「ページ内検索」を使い、行番号を確認してからその行までスクロールする。
 3. その行の `:` の右側の URL（引用符の中だけ）を、次の代わりの画像の URL に書き換える。左側の `sku_id`・引用符・行末のカンマは消さない。
-   `https://raw.githubusercontent.com/marleyhereicome-cpu/kh-merch-graph/main/web/kh-fallback-logo.png`
+   `https://raw.githubusercontent.com/marleyhereicome-cpu/kh-merch-graph/main/web/no-photo.svg`
+   （サイト自前の「写真なし」の図。2026-11-30 から。画面では「ただいま撮影中！」などの代わりの表示になる）
 4. 緑の「Commit changes...」を押す。`main` は保護されているので直接は保存できず、「Create a new branch for this commit and start a pull request」が選ばれた状態になる。そのまま「Propose changes」を押す。
 5. 次の画面で緑の「Create pull request」を押す（同じボタンがもう一度出たら、もう一度押す）。
 6. 「Data guard」のチェックが緑になるまで待つ（普段は10秒〜1分ほど。商品の行を消さない変更なので通る）。緑になったら「Merge pull request」→「Confirm merge」を押す。
@@ -53,7 +54,7 @@
 - 作品名は、サイトの通常のフォントの文字で出す。作品らしさは、配色と自前の意匠（王冠型のカード・木札・手配書・星の玉など）で出す。
 - セッションが自分の判断で公式ロゴ・紋章・キービジュアルを足してはいけない（背景・ヘッダー・ファーストビュー・SNS 画像のどこにも）。
 - フッターの「提携・承認・後援を受けていない」旨の表記（legal1）は、これまでどおり必ず残す。
-- 例外として残っているもの：KH のゲームのパッケージ画像（上の例外）と、写真の無い KH の商品の代わりに出す `web/kh-fallback-logo.png`（KH のハートの紋章）。後者の扱いは Marley の判断待ち（2026-11-27）。
+- 例外として残っているもの：KH のゲームのパッケージ画像（上の例外）だけ。写真の無い商品の代わりに出していた KH の紋章 `web/kh-fallback-logo.png` は、2026-11-30 に削除し、全作品共通の自前の図（`web/no-photo/*.svg`、表示は `scripts/lib/no-photo.mjs`）に置き換えた。
 
 ## リポジトリ構成（Step 4 以降で作られる）
 ```

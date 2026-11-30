@@ -2,7 +2,8 @@
 //
 // 本体の中の {{...}} を差し替える：
 //   {{ip}} {{path}} {{slug}} {{url}} {{name_en}} {{name_ja}}   data/ips.csv の値
-//   {{fallback_image}} {{fallback_re}}   写真が無いときの代わりの絵（ip-config/<ip>/page.json の fallbackImage。既定は /no-photo.svg）
+//   {{fallback_image}}   写真が無いときの代わりの絵（ip-config/<ip>/page.json の fallbackImage。既定は /no-photo.svg）
+//   {{no_photo_re}} {{no_photo_js}}   写真のない商品の代わりの表示（scripts/lib/no-photo.mjs、2026-11-30〜）
 //   {{en.KEY}} {{ja.KEY}}   画面の文言。ip-config/<ip>/strings.json に無ければ defaultStrings() の既定（作品名から作る）
 //   {{file:NAME}}           ip-config/<ip>/NAME の中身。無ければ DEFAULT_FILES の既定（多くは空＝その機能は出ない）
 //   {{faqLd}}               「このサイトについて」の FAQ から作る構造化データ（ip-config に faq-ld.json があればそれ）
@@ -11,6 +12,8 @@
 //   「公式もファンメイドも」のように、ファンメイドがある作品だけで言える文は、件数を見て切り替える（fact1）。
 // 差し込む値はそのまま入れる（エスケープしない）。strings.json の ja の値は JS の '...' の中に入るので、
 // ' と改行を含めないこと（validateIpConfig が確かめる）。
+import { NO_PHOTO_CLIENT_JS, NO_PHOTO_URL_RE } from "./no-photo.mjs";
+import { FAN_MADE_NOTE_EN, FAN_MADE_NOTE_JA } from "./fan-note.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_FALLBACK_IMAGE, ROOT, joinList } from "./ips.mjs";
@@ -44,7 +47,7 @@ export function defaultStrings(x) {
       legal2: `${n} and all related names, characters, logos and artwork belong to their respective owners. Product photos are shown only to identify items, with their source credited. Fan-made items are labelled separately from official merchandise. Prices and availability are for reference and may be out of date.`,
       gamePackageCredit: "Official product packaging",
       giftOpen: `Looking for a gift for a ${n} fan?`,
-      acqx_fan: `Not official merchandise: made by a fan brand, not licensed by ${rightsOr}. Listed so you know it exists and can tell it apart from official merch.`,
+      acqx_fan: FAN_MADE_NOTE_EN,
       musicDefault: "♪ Play music",
       shareText: `Did you know this ${n} item exists?`,
       coverageNote: `Only some ${n} items are listed so far: the ones we could confirm from official sources.`,
@@ -53,7 +56,7 @@ export function defaultStrings(x) {
       titlePh: "Paste the listing title here",
       how1: `The title is matched against a catalog of ${n} merchandise, every entry linked to its source.`,
       vNoneText: `It may not be ${n} merchandise, or it isn't in the catalog yet. If you know what it is, tell us via GitHub and we'll add it.`,
-      unofficialNote: `This is a fan-made product in our catalog, not official merchandise (not licensed by ${rightsOr}).`,
+      unofficialNote: FAN_MADE_NOTE_EN,
       checkLegal2: `${n} and all related names, characters, logos and artwork belong to their respective owners. Results are for reference only and are not a guarantee of authenticity; always check with the seller before buying.`,
     },
     ja: {
@@ -71,13 +74,13 @@ export function defaultStrings(x) {
       legal2: `「${nj}」および関連する名称、キャラクター、ロゴ、イラスト等の権利は、各権利者に帰属します。商品画像は商品を識別する目的に限り、出典を明記して掲載しています。ファンメイドの商品は、公式グッズと区別して表示しています。価格や入手状況は参考情報で、最新ではない場合があります。`,
       gamePackageCredit: "公式パッケージ画像",
       giftOpen: `${nj}好きな人へのプレゼントを探していますか？`,
-      acqx_fan: `公式グッズではありません。${rightsJaYa}のライセンスを受けていない、ファンのブランドが作ったものです。公式品と見分けられるよう、あえて掲載しています。`,
+      acqx_fan: FAN_MADE_NOTE_JA,
       shareText: `こんな${nj}のグッズ、知ってた？`,
       coverageNote: "この作品は一部の商品のみ収録しています（公式の情報源から確認できたもの）。",
       titlePh: "ここに出品タイトルを貼り付け",
       how1: `出品タイトルを、出典付きの${nj} グッズのカタログと照らし合わせます。`,
       vNoneText: `${nj}のグッズではないか、まだカタログに載っていない商品かもしれません。ご存じの商品でしたら、GitHubでお知らせください。`,
-      unofficialNote: `カタログに載せているファンメイド商品です。${rightsJaSlash}のライセンス品ではありません。`,
+      unofficialNote: FAN_MADE_NOTE_JA,
       checkLegal2: `「${nj}」および関連する名称、キャラクター、ロゴ、イラスト等の権利は、各権利者に帰属します。チェック結果は参考情報で、本物であることを保証するものではありません。購入の前に、必ず出品者に確認してください。`,
     },
   };
@@ -165,7 +168,9 @@ export function pageVars(x, cfg, counts = catalogCounts(x.ip)) {
     // デザインシートで足すフォント（Google Fonts の css2 の指定。例 "family=Rye&text=WANTED"）。使う作品のページだけ読み込む
     design_fonts: (cfg.design?.fonts || []).map((f) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${f}&display=swap">`).join("\n"),
   };
-  vars.fallback_re = vars.fallback_image.split("/").pop().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // 写真のない商品の代わりの表示（2026-11-30〜、scripts/lib/no-photo.mjs）
+  vars.no_photo_re = NO_PHOTO_URL_RE.toString();
+  vars.no_photo_js = NO_PHOTO_CLIENT_JS;
   return { strings, vars, files: { ...DEFAULT_FILES, ...cfg.files } };
 }
 

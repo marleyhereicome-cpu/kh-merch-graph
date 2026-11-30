@@ -506,6 +506,17 @@
   }
   .card-art .photo, .panel-art .photo { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
   .photo-credit { text-align: center; font-size: 10px; color: var(--muted); margin-top: 6px; }
+  /* 写真のない商品の代わりの表示（2026-11-30〜、scripts/lib/no-photo.mjs）：アイコン＋見出し。パネルは下に説明と出典のリンク */
+  .nophoto { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+  .nophoto .np-icon { width: 62%; max-width: 132px; height: auto; aspect-ratio: 1 / 1; }
+  .nophoto .np-title { font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; padding: 0 4px; }
+  .panel-art .nophoto .np-title { font-size: 16px; color: var(--ink); }
+  .mini .nophoto { gap: 4px; }
+  .mini .nophoto .np-title { font-size: 10.5px; }
+  .np-more { max-width: 340px; margin: 4px auto 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
+  .np-more .np-note { margin: 0 0 4px; }
+  .np-more .np-src { font-weight: 700; color: var(--navy); text-decoration: none; }
+  .np-more .np-src:hover { text-decoration: underline; }
   .photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .card-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
   .card-tags, .panel-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -638,6 +649,8 @@
     .card.plain .card-rect, .card.orb .card-rect { border-top-width: 3px; border-radius: 6px; }
     .card.orb .orb-mark { width: 18px; height: 18px; top: 5px; right: 5px; }
     .card-art, .card.plain .card-art { width: 86%; margin: 7px auto 0; }
+    .card .nophoto { gap: 4px; }
+    .card .nophoto .np-title { font-size: 10px; }
     .photo-credit { font-size: 8px; margin-top: 3px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-body { padding: 5px 6px 8px; gap: 3px; }
     .card-tags, .card-eyebrow, .badge-row, .card-more { display: none; }
@@ -1378,7 +1391,6 @@ function sourceUrlsOf(value) {
 // リポジトリに置いたゲームのパッケージ画像（web/kingdomhearts/images/games/、CLAUDE.md の例外）はURLにホスト名が無いので、
 // 固定のクレジットを出す。それ以外（直リンクの画像）は従来どおりホスト名から作る。
 function isRepoGameImage(url) { return /^(\.\/|\/)?images\/games\//.test(String(url || '')); }
-// サイト自前の代わりのロゴ（kh-fallback-logo.png）は出典のある写真ではないので、クレジットを出さない。
 // ---- 構造化データ（schema.org の JSON-LD）----
 // 検索エンジン・AIの回答エンジンが、商品名・画像・メーカー・定価・確認状況を機械的に読めるようにする。
 // このサイトは何も販売していないので、価格は Offer（販売の表明）にせず、参考情報の定価として additionalProperty で示す
@@ -1445,7 +1457,8 @@ function updateListLd(imageMap) {
   } : null);
 }
 
-function isFallbackLogo(url) { return /(^|\/){{fallback_re}}$/.test(String(url || '').split(/[?#]/)[0]); }
+// 写真のURLが「写真なし」の印（サイト自前の代わりの図・旧い紋章）か
+function isFallbackLogo(url) { return {{no_photo_re}}.test(String(url || '').split(/[?#]/)[0]); }
 // 画像の出典（2026-11-27〜、法務を受けた改修 2）：画像の直下に「Image: <出典のサイト名>」をリンクで出す。
 // 画像が配信用のサーバー（Shopify の CDN など）や出典と同じサイトにあるときは、出典のページ（source_url）のサイト名とリンク。
 // それ以外は、画像のあるサイトの名前と、そのサイトのトップへのリンク。scripts/build-item-pages.mjs・web/rail-hero.js と同じ考え方。
@@ -1479,11 +1492,21 @@ function photoCreditHtml(url, sourceUrl) {
   return `${escapeHtml(pre)}<a href="${escapeHtml(c.href)}" target="_blank" rel="noopener nofollow">${escapeHtml(c.name)}</a>${escapeHtml(post || '')}`;
 }
 
-// 画像が無い・読み込めないときは、常にサイトの代わりのロゴを出す（棒人間などの線画アイコンは使わない）。
-// 代わりのロゴはサイト共通の素材（サイトのルートに置く。images.json の既存URLもこのファイルを指す）。
-const FALLBACK_LOGO = '{{fallback_image}}';
-// onerror 用。ロゴ自体が読めなくても無限に繰り返さないよう、onerror を外してから差し替える。
-const FALLBACK_ONERROR = "this.onerror=null;this.src='{{fallback_image}}';";
+// 写真が無い・読み込めない商品は、遊び心のある代わりの表示にする（2026-11-30〜、scripts/lib/no-photo.mjs が正本）。
+// 4種類の言い回しとアイコンから、sku_id で決まった1つ。自前の図なので画像クレジットは出さない。
+{{no_photo_js}}
+const NP_LANG = JA ? 'ja' : 'en';
+// 写真の読み込みに失敗したとき：その場で代わりの表示に入れ替え、クレジット（パネルは説明とリンク）も入れ替える
+function noPhotoSwap(img) {
+  img.onerror = null;
+  const sku = img.dataset.np || '';
+  const full = img.dataset.npFull === '1';
+  const parts = noPhotoHtml(sku, NP_LANG, { parts: true, sourceUrl: img.dataset.npSrc || '', esc: escapeHtml });
+  const box = img.parentNode;
+  const credit = box && box.parentNode ? box.parentNode.querySelector(':scope > .photo-credit') : null;
+  img.outerHTML = parts.art;
+  if (credit) credit.innerHTML = full ? parts.note : '';
+}
 const BORDER_COLORS = ['#B23A48', '#3D5A80', '#4C7A5E'];
 function borderColorFor(seed) {
   let h = 0;
@@ -1669,12 +1692,16 @@ function displayCharacters(item, detail) {
   const list = ja.length ? ja : (item.character_en || []);
   return list.join(' / ');
 }
-function artHtml(item, imageMap, detail) {
+// full: 詳細パネル（写真が無いとき、クレジットの場所に説明1行と出典へのリンクを出す）
+function artHtml(item, imageMap, detail, full) {
   const photoUrl = (imageMap || {})[item.sku_id] || '';
-  // 読み込みに失敗したら代わりのロゴに差し替え、クレジットも消す（代わりのロゴにはクレジットを出さない）。
-  const errorHandler = `${FALLBACK_ONERROR}const credit=this.parentNode.parentNode.querySelector('.photo-credit');if(credit)credit.textContent='';`;
+  const src = sourceUrlsOf(detail?.source_url || item.source_url)[0] || '';
+  if (!photoUrl || isFallbackLogo(photoUrl)) {
+    const parts = noPhotoHtml(item.sku_id, NP_LANG, { parts: true, sourceUrl: src, esc: escapeHtml });
+    return { art: parts.art, credit: full ? parts.note : '', noPhoto: true };
+  }
   return {
-    art: `<img class="photo" src="${escapeHtml(photoUrl || FALLBACK_LOGO)}" alt="${escapeHtml(item.name_en)}" loading="lazy" onerror="${escapeHtml(errorHandler)}">`,
+    art: `<img class="photo" src="${escapeHtml(photoUrl)}" alt="${escapeHtml(item.name_en)}" loading="lazy" data-np="${escapeHtml(item.sku_id)}" data-np-src="${escapeHtml(src)}"${full ? ' data-np-full="1"' : ''} onerror="noPhotoSwap(this)">`,
     credit: photoCreditHtml(photoUrl, detail?.source_url || item.source_url),
   };
 }
@@ -1923,7 +1950,7 @@ async function renderSeasonShelf() {
         const photo = (imageMap || {})[item.sku_id] || '';
         // 写真の下に出典のリンクを置くので、カードは button ではなく role="button" の div（ボタンの中にリンクは置けない。2026-11-27）
         return `<div class="mini" role="button" tabindex="0" data-sku="${escapeHtml(item.sku_id)}">
-          <div class="m-art"><img src="${escapeHtml(photo || FALLBACK_LOGO)}" alt="" loading="lazy" onerror="${FALLBACK_ONERROR}"></div>
+          <div class="m-art">${photo && !isFallbackLogo(photo) ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" data-np="${escapeHtml(item.sku_id)}" onerror="noPhotoSwap(this)">` : noPhotoHtml(item.sku_id, NP_LANG, { esc: escapeHtml })}</div>
           <div class="photo-credit">${photoCreditHtml(photo, item.source_url)}</div>
           ${originTag(item)}
           <div class="m-name">${escapeHtml(displayName(item, null))}</div>
@@ -2288,7 +2315,7 @@ function proxyNoteHtml(chans = []) {
       </div>`;
 }
 function panelHtml(item, detail, imageMap, catalog) {
-  const a = artHtml(item, imageMap, detail);
+  const a = artHtml(item, imageMap, detail, true);
   const isUnofficial = detail && detail.official === false;
   const acq = detail?.acquisition_type;
   const howKey = isUnofficial ? 'acqx_fan' : (acq && STRINGS.en[`acqx_${acq}`] ? `acqx_${acq}` : '');

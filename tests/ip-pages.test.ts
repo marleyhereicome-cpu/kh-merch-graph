@@ -51,7 +51,9 @@ describe("a new series added to ips.csv gets the whole set of pages", () => {
     expect(index.html).toContain('const IP = "test-series";');
     expect(index.html).toContain('<a class="series-link" href="/test-series/">Test Series</a>');
     expect(check.html).toContain('<link rel="canonical" href="https://merchgraph.app/test-series/check" />');
-    expect(index.html).toContain("not licensed by Test Studio or Test Publisher");
+    // ファンメイドの注記は全作品で同じ文（2026-11-30〜。権利者名を挙げてライセンスの有無を言い切らない）
+    expect(index.html).toContain("Fan-made item. Not an official product. Merchgraph is not affiliated with the rights holders.");
+    expect(index.html).not.toContain("not licensed by");
     expect(index.html).toContain("テスト制作、テスト出版");
     for (const html of [index.html, check.html]) expect(html).not.toMatch(/\{\{[^}]*\}\}/);
   });

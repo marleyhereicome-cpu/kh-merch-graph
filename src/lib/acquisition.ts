@@ -50,7 +50,7 @@ export function buildAcquisitionInfo(sku: CatalogSku, catalog?: CatalogSku[]): A
   }
 
   // 非公式品（official=false）は、入手経路の説明に公式品ではない旨を必ず添える。
-  if (!isTrue(sku.official)) note += " Not officially licensed: a fan-made / unofficial product, listed for reference.";
+  if (!isTrue(sku.official)) note += ` ${FAN_MADE_NOTE_EN}`;
 
   return { type, note_en: note };
 }
@@ -174,6 +174,11 @@ export interface AvailabilityInfo {
 
 // availability_hint（入手しやすさの目安）と、その確からしさ（confirmed/estimated）を返す。
 // estimated の絶版は断定せず「たぶん絶版、確認してから」と返す。
+// ファンメイドの品の注記（2026-11-30〜、claude/PR138の判断を受けた直し_依頼_2026-11-30.md の 2）。特定の権利者名を挙げて
+// ライセンスの有無を言い切らない。Web版（scripts/lib/ip-pages.mjs・scripts/build-item-pages.mjs）と同じ文。
+export const FAN_MADE_NOTE_EN = "Fan-made item. Not an official product. Merchgraph is not affiliated with the rights holders.";
+export const FAN_MADE_NOTE_JA = "ファンメイドの品です。公式商品ではありません。Merchgraph は権利者と提携していません。";
+
 // ファンメイド（official=false）の在庫は追わない（claude/ファンメイド掲載ルール.md §4、2026-11-26〜）。
 // 「販売終了」などの状況は出さず、いつもこの一文を返す。Web版のカード・商品ページと同じ文。
 export const FAN_MADE_AVAILABILITY_NOTE = "Fan-made items rotate by season. Check the brand's shop for current stock.";

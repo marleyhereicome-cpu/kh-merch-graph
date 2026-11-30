@@ -25,6 +25,7 @@ import {
   buildVarietyInfo,
 } from "../lib/acquisition.js";
 import { applyOutOfScope, detectOutOfScope } from "../lib/out-of-scope.js";
+import { FAN_MADE_NOTE_EN } from "../lib/acquisition.js";
 import { isTrue } from "../lib/types.js";
 import { catalogIps } from "../lib/ip-terms.js";
 import { liveSeriesNames } from "../lib/ips.js";
@@ -97,8 +98,7 @@ export async function resolveListing(input: ResolveListingInput, onUsage?: Usage
   if (topSku && !isTrue(topSku.official)) {
     flags.push({
       type: "unofficial_item",
-      message_en:
-        "The top match is a fan-made / unofficial product (not licensed by Square Enix or Disney). It is in this catalog for reference so it can be told apart from official merchandise; it is not official merch.",
+      message_en: `The top match is a fan-made item in this catalog. ${FAN_MADE_NOTE_EN}`,
     });
   }
 

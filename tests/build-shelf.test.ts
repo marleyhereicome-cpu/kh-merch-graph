@@ -28,7 +28,7 @@ describe("shelfCandidates", () => {
     ];
     const images: Record<string, string> = Object.fromEntries(catalog.map((s) => [s.sku_id, img(s.sku_id)]));
     delete images.noimage;
-    images.fallback = "https://merchgraph.app/kh-fallback-logo.png";
+    images.fallback = "https://merchgraph.app/no-photo.svg";
     const got = shelfCandidates(catalog, lines, images, "kingdom-hearts");
     expect(got.map((c: Cand) => c.sku)).toEqual(["ok"]);
     expect(got[0]).toMatchObject({ year: 2024, date: "2024-05-01", lt: "plush", price: 1000, maker: "M", img: img("ok") });

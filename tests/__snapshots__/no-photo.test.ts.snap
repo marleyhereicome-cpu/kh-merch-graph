@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the playful no-photo placeholder > picks the same line for the same sku_id every time, in both languages, on the server and in the browser 1`] = `
+[
+  "shy",
+  "box",
+  "shy",
+]
+`;

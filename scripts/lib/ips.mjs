@@ -60,10 +60,10 @@ export function publicIps(ips) {
     }));
 }
 
-// 写真が無い・読めないときの代わりの絵。作品ごとに ip-config/<ip>/page.json の fallbackImage で変えられる（KH は作品のロゴ）。
+// 写真が無い・読めないときの代わりの絵（2026-11-30〜、全作品共通の自前の図。表示は scripts/lib/no-photo.mjs）。
 export const DEFAULT_FALLBACK_IMAGE = "/no-photo.svg";
 // どの作品の代わりの絵も「写真ではない」と見分けるための名前（images.json に入っていても写真として扱わない）
-export const FALLBACK_IMAGE_RE = /(^|\/)(kh-fallback-logo\.png|no-photo\.svg)$/;
+export { NO_PHOTO_URL_RE as FALLBACK_IMAGE_RE } from "./no-photo.mjs";
 
 // ---- 作品固有の設定（ip-config/<ip>/） ----
 // strings.json：画面の文言のうち作品ごとに変える分（{ en: {...}, ja: {...} }）。無いキーは、作品名から作る既定の文言になる。
