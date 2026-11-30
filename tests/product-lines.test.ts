@@ -3,6 +3,7 @@
 // Web版のカテゴリ絞り込みに一切出ていなかった。このテストが落ちたら、新しい line_id の行を product_lines.csv に足すこと。
 import { describe, it, expect } from "vitest";
 import { catalog, productLines } from "../src/lib/store.js";
+import { brandOnlySkus } from "../src/lib/listing-scope.js";
 import { discoverCatalog } from "../src/tools/discover.js";
 
 const LINE_TYPES = new Set([
@@ -23,7 +24,8 @@ describe("product_lines.csv", () => {
 
   it("discover はすべての商品に line_type を返す（カテゴリ絞り込みから漏れない）", () => {
     const { items } = discoverCatalog({ ip: "kingdom-hearts", limit: 5000 });
-    expect(items.length).toBe(catalog.filter((s) => s.ip === "kingdom-hearts").length);
+    // brand_only の品（data/listing_scope.csv）は作品での絞り込みに出さない（2026-11-30〜）
+    expect(items.length).toBe(catalog.filter((s) => s.ip === "kingdom-hearts" && !brandOnlySkus.has(s.sku_id)).length);
     expect(items.filter((i) => i.line_type === null).map((i) => i.sku_id)).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@ import { buildIpPages } from "../scripts/build-ip-pages.mjs";
 // @ts-expect-error -- JS のビルドスクリプト（型定義なし）
 import { loadIps } from "../scripts/lib/ips.mjs";
 import { catalog } from "../src/lib/store.js";
+import { brandOnlySkus } from "../src/lib/listing-scope.js";
 import { CLICK_KINDS, clickKey, parseClick, parseClickKey, recordClick, summarize } from "../web-worker/clicks.js";
 
 type Page = { sku: string; ip: string; html: string };
@@ -71,7 +72,7 @@ describe("F-06 / F-12 pages readable without JavaScript", () => {
   });
   it("the hub links to every live series with its item count", () => {
     for (const x of live) {
-      const n = catalog.filter((s) => s.ip === x.ip).length;
+      const n = catalog.filter((s) => s.ip === x.ip && !brandOnlySkus.has(s.sku_id)).length; // brand_only は作品の件数に入れない（2026-11-30〜）
       expect(hub).toContain(`<a class="series-card" href="${x.path}"`);
       expect(hub).toContain(`${n.toLocaleString("en-US")} items`);
     }

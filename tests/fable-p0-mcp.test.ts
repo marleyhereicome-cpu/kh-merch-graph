@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import worker, { type Env } from "../src/worker.js";
 import { catalog } from "../src/lib/store.js";
+import { brandOnlySkus } from "../src/lib/listing-scope.js";
 import { liveIps } from "../src/lib/ips.js";
 import { buildLlmsTxt } from "../src/lib/llms-txt.js";
 import { buildOpenApiDocument } from "../src/lib/openapi.js";
@@ -113,7 +114,7 @@ describe("F-15 discover scope and per-draw prices", () => {
     const r = await call("discover", { limit: 2000 });
     const ips = new Set(r.items.map((it: { page_url: string }) => it.page_url.split("/")[3]));
     expect(ips.size).toBe(liveIps.length);
-    expect(r.total_matches).toBe(catalog.filter((s) => liveIps.some((x) => x.ip === s.ip)).length);
+    expect(r.total_matches).toBe(catalog.filter((s) => liveIps.some((x) => x.ip === s.ip) && !brandOnlySkus.has(s.sku_id)).length);
   });
   it("kuji items carry price_note_en in discover and explain_product", async () => {
     const r = await call("explain_product", { sku_id: "ichiban-kuji-kh-2018-a" });
