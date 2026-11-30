@@ -98,7 +98,7 @@ export async function resolveListing(input: ResolveListingInput, onUsage?: Usage
   if (topSku && !isTrue(topSku.official)) {
     flags.push({
       type: "unofficial_item",
-      message_en: `The top match is a fan-made item in this catalog. ${FAN_MADE_NOTE_EN}`,
+      message_en: FAN_MADE_NOTE_EN,
     });
   }
 
