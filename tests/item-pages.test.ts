@@ -55,7 +55,8 @@ describe("item pages", () => {
       const props = Object.fromEntries(product.additionalProperty.map((p: any) => [p.name, p.value]));
       expect(typeof props.official_license).toBe("boolean");
       expect(typeof props.verified).toBe("boolean");
-      expect(html).toContain(`href="/kingdomhearts/#item=${encodeURIComponent(sku)}"`);
+      // brand_only の品（data/listing_scope.csv）は作品のページに出さないので、作品ページへのリンクも無い（2026-11-30〜）
+      if (!brandOnlySkus.has(sku)) expect(html).toContain(`href="/kingdomhearts/#item=${encodeURIComponent(sku)}"`);
       if (!brandOnlySkus.has(sku)) expect(html).toContain("Not affiliated with, endorsed or sponsored by Square Enix, Disney");
     }
   });
