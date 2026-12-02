@@ -51,13 +51,14 @@ export function detectOutOfScope(
   currentIps: ReadonlySet<string> = new Set(["kingdom-hearts"])
 ): OutOfScopeMatch[] {
   const matches: OutOfScopeMatch[] = [];
+  // 注意の文は作品によらない言い方にする（2026-12-02〜。以前は「not Kingdom Hearts」とどの作品でも出していた）
 
   for (const k of otherIpKeywords) {
     if (k.keyword && containsNormalized(queryText, k.keyword)) {
       matches.push({
         reason: "non_kh",
         matched_keyword: k.keyword,
-        message_en: "This listing mentions another franchise, not Kingdom Hearts.",
+        message_en: "This listing mentions another franchise that this catalog does not cover.",
       });
     }
   }
@@ -67,7 +68,7 @@ export function detectOutOfScope(
     matches.push({
       reason: "non_kh",
       matched_keyword: hit.term,
-      message_en: `This listing mentions a term from another franchise (${hit.ip}), not Kingdom Hearts.`,
+      message_en: `This listing mentions a term from another franchise (${hit.ip}) that this catalog does not cover.`,
     });
   }
 
