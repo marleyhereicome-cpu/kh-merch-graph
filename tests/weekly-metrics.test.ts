@@ -39,6 +39,10 @@ describe("MCP usage summary", () => {
     "{broken",
     null,
   ]);
+  it("counts monitors and directory checkers seen in the first run as crawlers, generic clients as external", () => {
+    for (const c of ["mcpbeat", "kitscout-livecheck", "agent-index", "agent-index-probe", "mcp-ad-measurement", "merchgraph-probe"]) expect(callerGroup({ client: c }), c).toBe("crawler");
+    for (const c of ["claude-user", "curl", "node", "python-httpx2"]) expect(callerGroup({ client: c }), c).toBe("external");
+  });
   it("splits callers into external / internal / crawler / web", () => {
     expect(entries.map(callerGroup)).toEqual(["external", "internal", "crawler", "web", "external"]);
     const s = summarizeUsage(entries, NOW - 7 * DAY);

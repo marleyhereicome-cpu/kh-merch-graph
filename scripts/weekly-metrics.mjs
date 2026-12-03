@@ -29,7 +29,9 @@ export const ISSUE_TITLE = "Weekly metrics";
 export const CLICK_KIND_LABELS = { source: "出典", market: "フリマ検索", proxy: "代行", shop: "公式ショップ・小売", brand: "ファンブランドの店" };
 
 // 巡回（死活監視・登録サイトの点検・ボット）のクライアント名。clientLabel（src/lib/usage-log.ts）の名前に当てる
-export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|smithery|glama|pulsemcp|mcp-?registry/i;
+// 2026-12-03 の初回で見えた名前（kitscout-livecheck・agent-index・mcp-ad-measurement）も入れた。
+// curl・node・python-httpx などの汎用の名前は、人が試している場合もあるので外部に数える。
+export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|livecheck|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|measurement|agent-index|smithery|glama|pulsemcp|mcp-?registry/i;
 
 /** MCP の呼び出しの分け方：internal（内部）／crawler（巡回）／web（Web版の画面から）／external（外部） */
 export function callerGroup(e) {
