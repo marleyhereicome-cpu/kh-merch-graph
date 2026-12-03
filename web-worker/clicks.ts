@@ -27,6 +27,8 @@ interface KVListResult {
   list_complete: boolean;
   cursor?: string;
 }
+import { countRefClick, parseRef, type RefKV } from "./refs.js";
+
 export interface ClicksKV {
   get?(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
@@ -83,6 +85,9 @@ export async function recordClick(request: Request, env: ClicksEnv, knownIps: st
     if (!success) return new Response(null, { status: 429 });
   }
   await env.MG_KV.put(clickKey(click, new Date(), crypto.randomUUID().slice(0, 8)), "", { expirationTtl: CLICK_TTL_SECONDS });
+  // 流入の印（?ref=）つきで来た人のクリックは、印ごとにも数える（refs.ts。2026-12-03〜）
+  const ref = parseRef(typeof (body as Record<string, unknown>).r === "string" ? ((body as Record<string, unknown>).r as string) : null);
+  if (ref) await countRefClick(env.MG_KV as RefKV, ref, click.k);
   return new Response(null, { status: 204 });
 }
 

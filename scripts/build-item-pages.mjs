@@ -470,11 +470,20 @@ ${outboundClickScript(series.ip)}
 export function outboundClickScript(ip) {
   return `<script>
 (function () {
+  // 流入の印（?ref=）：このタブで最初に付いて来た印を覚えておき、クリックの記録に添える（2026-12-03〜）
+  var ref = '';
+  try {
+    var q = new URLSearchParams(location.search).get('ref');
+    if (q && /^[A-Za-z0-9-]{1,32}$/.test(q)) { ref = q.toLowerCase(); sessionStorage.setItem('mg_ref', ref); }
+    else ref = sessionStorage.getItem('mg_ref') || '';
+  } catch (err) {}
   function report(e) {
     if (e.type === 'auxclick' && e.button !== 1) return;
     var a = e.target && e.target.closest ? e.target.closest('a[data-out]') : null;
     if (!a || !navigator.sendBeacon) return;
-    try { navigator.sendBeacon('/api/click', new Blob([JSON.stringify({ k: a.getAttribute('data-out'), d: new URL(a.href).hostname, ip: ${JSON.stringify(ip)} })], { type: 'application/json' })); } catch (err) {}
+    var body = { k: a.getAttribute('data-out'), d: new URL(a.href).hostname, ip: ${JSON.stringify(ip)} };
+    if (ref) body.r = ref;
+    try { navigator.sendBeacon('/api/click', new Blob([JSON.stringify(body)], { type: 'application/json' })); } catch (err) {}
   }
   document.addEventListener('click', report, true);
   document.addEventListener('auxclick', report, true);
@@ -931,6 +940,8 @@ const EVENT_CSS = `
   .card .ja { font-size: 12px; }
   .card .price { font-size: 17px; margin: 0; }
   .card .fx { font-size: 12px; color: var(--muted); }
+  .card .baseline { font-size: 12px; color: var(--ink-soft); margin: 0; }
+  .abroad ul { margin: 6px 0; padding-left: 18px; font-size: 14px; }
   .where { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 4px; padding: 2px 8px; align-self: flex-start; }
   .where-online { background: #E5EEF8; color: #23456E; } .where-venue { background: #F6EBD3; color: #6B4E0E; }
   .where-ticket { background: #E9F3E6; color: #2D5A24; } .where-bonus { background: #EFEAF6; color: #4A3B73; } .where-unknown { background: #EEE; color: #555; }
@@ -946,14 +957,37 @@ function fxText(yen, rates) {
   const parts = ["USD", "EUR", "GBP"].map((c) => (rates[c] ? money(Math.round((yen / rates[c]) * 100) / 100, c) : "")).filter(Boolean);
   return parts.length ? `about ${parts.join(" · ")}` : "";
 }
+// 日本のフリマで探すときの言葉（2026-12-03〜）。商品名の頭の展覧会の正式名・「ランダム」「キービジュアル」・括弧書き（全12種など）を外し、
+// 「キングダムハーツ 展覧会」を前に付ける（出品のタイトルに正式名をそのまま書く人は少ないため）
+export function resaleQuery(s) {
+  const core = String(s.name_ja || s.name_en || "")
+    .replace(/「[^」]*」/g, " ")
+    .replace(/KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION/gi, " ")
+    .replace(/グッズ付き入場券特典|来場者特典(?:\s*第\d+弾)?|入場特典(?:\s*第\d+弾)?/g, " ")
+    .replace(/[（(][^）)]*[）)]/g, " ")
+    .replace(/ランダム|キービジュアル/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return `キングダムハーツ 展覧会 ${core}`.trim();
+}
+// メルカリの検索（カタログページの CHANNELS.mercari と同じ形）
+export const mercariSearchUrl = (s) => `https://jp.mercari.com/search?keyword=${encodeURIComponent(resaleQuery(s))}`;
+// 代行（転送）サービス。カタログページの FORWARDERS と同じ並び（提携なし・紹介料なし）
+const FORWARDERS = [
+  ["Buyee", "https://buyee.jp/"],
+  ["ZenMarket", "https://zenmarket.jp/en/"],
+  ["Neokyo", "https://neokyo.com/"],
+  ["FROM JAPAN", "https://www.fromjapan.co.jp/en/"],
+];
 function eventCard(s, series, images, rates) {
   const src = sourceUrlsOf(s.source_url)[0] || "";
   const img = imageFor(s.sku_id, images, series, src);
   const w = whereToBuy(s);
   const price = priceInfo(s);
   const yen = Number(s.msrp_jpy);
-  const priceLine = w.key === "bonus" ? "Not for sale" : price.amount ? price.text : "Price not announced yet";
+  const priceLine = w.key === "bonus" ? "Not for sale" : price.amount ? price.text : w.key === "ticket" ? "Comes with the goods-included ticket" : "Price not announced yet";
   const fx = w.key !== "bonus" && price.amount && (s.currency || "JPY") === "JPY" ? fxText(yen, rates) : "";
+  const baseline = w.key !== "bonus" && price.amount ? `<p class="baseline">Release price — use it as the baseline when resale listings appear</p>` : "";
   const pic = img
     ? `<div class="pic"><img src="${esc(img.url)}" alt="${esc(nameOf(s))}" loading="lazy" referrerpolicy="no-referrer"></div>${img.credit ? `<p class="credit">${img.credit}</p>` : ""}`
     : `<div class="pic">${noPhotoHtml(s.sku_id, "en", { esc })}</div>`;
@@ -961,8 +995,8 @@ function eventCard(s, series, images, rates) {
   return `<li class="card" data-where="${w.key}">${pic}
       <span class="where where-${w.key}" title="${esc(w.label)}">${esc(w.short)}</span>
       <h3>${esc(s.name_en || s.name_ja || s.sku_id)}</h3>${ja}
-      <p class="price">${esc(priceLine)}</p>${fx ? `<p class="fx">${esc(fx)}</p>` : ""}
-      <p class="links"><a href="${esc(itemPathIn(series, s.sku_id))}">Item page ›</a>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener" data-out="source">Official info ↗</a>` : ""}</p>
+      <p class="price">${esc(priceLine)}</p>${fx ? `<p class="fx">${esc(fx)}</p>` : ""}${baseline}
+      <p class="links"><a href="${esc(itemPathIn(series, s.sku_id))}">Item page ›</a>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener" data-out="source">Official info ↗</a>` : ""}<a href="${esc(mercariSearchUrl(s))}" target="_blank" rel="noopener nofollow" data-out="market">Check resale prices ↗</a><a href="#from-abroad" data-out="proxy">How to buy from abroad ›</a></p>
     </li>`;
 }
 export function renderEventPage(e, series, items, images, rates) {
@@ -1009,6 +1043,13 @@ export function renderEventPage(e, series, items, images, rates) {
   <section class="list">
     <h2>Announced goods (${sorted.length})</h2>
     ${list}
+  </section>
+  <section class="abroad" id="from-abroad">
+    <h2>How to buy from abroad</h2>
+    <p>The exhibition shop sells only inside the venue, so from outside Japan these goods turn up later on Japanese resale sites such as Mercari. Those sites ship within Japan only — you'll need a shipping-forwarding service to receive an item outside Japan. We're not affiliated with any of them:</p>
+    <p>${FORWARDERS.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener nofollow" data-out="proxy">${esc(n)} ↗</a>`).join(" · ")}</p>
+    <p class="note">${esc(GLOBAL_APP_NOTE)}</p>
+    <p class="note">Compare a listing with the release price on its card. Random-draw items (badges, charms) were sold blind at one price each, and admission bonuses were never sold.</p>
   </section>
   <section class="ask">
     <h2>Ask an AI</h2>
