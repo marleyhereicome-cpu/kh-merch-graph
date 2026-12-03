@@ -28,6 +28,7 @@ interface KVListResult {
   cursor?: string;
 }
 export interface ClicksKV {
+  get?(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
   list(options: { prefix: string; cursor?: string; limit?: number }): Promise<KVListResult>;
 }

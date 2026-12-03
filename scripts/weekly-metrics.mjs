@@ -14,6 +14,9 @@
 //   node scripts/weekly-metrics.mjs --days 7                 # 直近7日の表を標準出力へ
 //   node scripts/weekly-metrics.mjs --days 7 --days 30       # 直近7日と30日（初回の基準）
 //   node scripts/weekly-metrics.mjs --days 7 --post           # Issue「Weekly metrics」にコメントする（gh CLI と GH_TOKEN が要る）
+//   node scripts/weekly-metrics.mjs --hours 48 --post         # 直近48時間（投稿の効果を見る手動の集計。2026-12-03〜）
+//
+// 4. 流入の印（?ref=）別のページ表示（KV の ref:*。web-worker/refs.ts が1時間ごとの合計を記録。2026-12-03〜）
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -74,6 +77,32 @@ export function summarizeUsage(entries, sinceMs) {
     bump(out.by_client, `${e.client ?? "(記録なし)"}`);
     out.tool_by_group[g] ??= {};
     bump(out.tool_by_group[g], e.tool ?? "?");
+  }
+  return out;
+}
+
+/** ref:<YYYY-MM-DDTHH>:<印>:<場所>:<h|b>（web-worker/refs.ts の parseRefKey と同じ形） */
+export function parseRefKey(name) {
+  const m = /^ref:(\d{4}-\d{2}-\d{2}T\d{2}):([a-z0-9-]{1,32}):([a-z0-9-]{1,60}):([hb])$/.exec(name);
+  return m ? { hour: m[1], ref: m[2], area: m[3], bot: m[4] === "b" } : null;
+}
+const refKeyTime = (name) => { const r = parseRefKey(name); return r ? Date.parse(`${r.hour}:00:00Z`) : NaN; };
+
+/** rows: [{ name: KV のキー, count: その1時間の件数 }]。since より後に始まる1時間の分を数える */
+export function summarizeRefs(rows, sinceMs) {
+  const out = { human: 0, bot: 0, by_ref: {}, by_ref_area: {}, by_ref_bot: {} };
+  const from = Math.floor(sinceMs / 3600000) * 3600000; // 途中から始まる1時間も含める
+  for (const { name, count } of rows) {
+    const r = parseRefKey(name);
+    if (!r || !(count > 0) || Date.parse(`${r.hour}:00:00Z`) < from) continue;
+    if (r.bot) {
+      out.bot += count;
+      bump(out.by_ref_bot, r.ref, count);
+    } else {
+      out.human += count;
+      bump(out.by_ref, r.ref, count);
+      bump(out.by_ref_area, `${r.ref} → ${r.area}`, count);
+    }
   }
   return out;
 }
@@ -183,10 +212,10 @@ export function seriesOfPath(path, paths) {
   return "(そのほか)";
 }
 
-async function pageViews(days) {
+async function pageViews(hours) {
   const acc = process.env.CLOUDFLARE_ACCOUNT_ID;
   const until = new Date();
-  const since = new Date(until.getTime() - days * 86400000);
+  const since = new Date(until.getTime() - hours * 3600000);
   const query = `query($acc: String!, $since: Time!, $until: Time!) {
     viewer { accounts(filter: { accountTag: $acc }) {
       rumPageloadEventsAdaptiveGroups(limit: 5000, filter: { datetime_geq: $since, datetime_lt: $until, requestHost: "merchgraph.app" }) {
@@ -219,8 +248,17 @@ const table = (title, obj, labels = {}) => {
   return [`| ${title} | 件数 |`, "|---|---:|", ...(rows.length ? rows.map(([k, v]) => `| ${labels[k] ?? k} | ${v} |`) : ["| （無し） | 0 |"])].join("\n");
 };
 
-export function renderPeriod(days, clicks, usage, pv, { internalSeen }) {
-  const lines = [`### 直近${days}日`, ""];
+/** 期間の見出し：3日以上で24時間の倍数は「N日」、それ以外は「N時間」。数字だけ渡されたら日数として読む（以前の呼び方） */
+export const periodLabel = (hours) => (hours >= 72 && hours % 24 === 0 ? `${hours / 24}日` : `${hours}時間`);
+
+export function renderPeriod(period, clicks, usage, pv, { internalSeen, refs = null }) {
+  const label = typeof period === "number" ? `${period}日` : period;
+  const lines = [`### 直近${label}`, ""];
+  if (refs) {
+    lines.push(`**流入の印（?ref=）別のページ表示：人 ${refs.human}件・リンクの下見のボット ${refs.bot}件**`, "", table("印（人）", refs.by_ref), "");
+    if (Object.keys(refs.by_ref_area).length) lines.push(table("印 × ページの場所（人）", refs.by_ref_area), "");
+    if (refs.bot) lines.push(table("印（ボット：X・Discord などのリンクの下見）", refs.by_ref_bot), "");
+  }
   lines.push(`**外部リンクのクリック：${clicks.total}件**`, "", table("行き先の種類", clicks.by_kind, CLICK_KIND_LABELS), "", table("作品", clicks.by_series), "");
   lines.push(`**MCP の利用：${usage.total}件**`, "");
   if (internalSeen) {
@@ -245,18 +283,22 @@ export function renderPeriod(days, clicks, usage, pv, { internalSeen }) {
   return lines.join("\n");
 }
 
-async function collect(daysList) {
-  const maxDays = Math.max(...daysList);
+async function collect(hoursList) {
+  const maxHours = Math.max(...hoursList);
   const now = Date.now();
-  const sinceMax = now - maxDays * 86400000;
+  const sinceMax = now - maxHours * 3600000;
   const clickNames = await listKeys("click:");
   const usageNames = (await listKeys("usage:")).filter((n) => !(keyTime(n) < sinceMax - 86400000));
   const usage = expandUsage(await getValues(usageNames));
   const internalSeen = usage.some((e) => e.caller === "internal");
+  // 流入の印（web-worker/refs.ts）：キーは1時間ごとの合計。値（件数）を読む
+  const refNames = (await listKeys("ref:")).filter((n) => { const t = refKeyTime(n); return !(t < sinceMax - 3600000); });
+  const refValues = await getValues(refNames);
+  const refRows = refNames.map((name, i) => ({ name, count: Number(refValues[i]) || 0 }));
   const parts = [];
-  for (const d of daysList) {
-    const since = now - d * 86400000;
-    parts.push(renderPeriod(d, summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(d), { internalSeen }));
+  for (const h of hoursList) {
+    const since = now - h * 3600000;
+    parts.push(renderPeriod(periodLabel(h), summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(h), { internalSeen, refs: summarizeRefs(refRows, since) }));
   }
   return { body: parts.join("\n"), internalSeen };
 }
@@ -277,12 +319,14 @@ function post(body) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const daysList = args.flatMap((a, i) => (a === "--days" ? [Number(args[i + 1])] : [])).filter((n) => n > 0);
-  if (!daysList.length) daysList.push(7);
-  const label = args.includes("--baseline") ? "（初回の基準）" : "";
+  // 期間：--days N（日）と --hours N（時間）。何度でも並べられる。無ければ直近7日
+  const hoursList = args.flatMap((a, i) => (a === "--days" ? [Number(args[i + 1]) * 24] : a === "--hours" ? [Number(args[i + 1])] : [])).filter((n) => n > 0);
+  if (!hoursList.length) hoursList.push(7 * 24);
+  const manual = args.includes("--hours");
+  const label = args.includes("--baseline") ? "週次の数字（初回の基準）" : manual ? `手動の集計（${hoursList.map((h) => `直近${periodLabel(h)}`).join("・")}）` : "週次の数字";
   const today = new Date().toISOString().slice(0, 10);
-  const { body } = await collect(daysList);
-  const full = [`## ${today} 週次の数字${label}`, "", `集計：${new Date().toISOString().slice(0, 16)}Z 時点から遡って数えた。合計の数字だけ（1件ごとの記録・IP・個人を特定できるものは載せない）。`, "", body].join("\n");
+  const { body } = await collect(hoursList);
+  const full = [`## ${today} ${label}`, "", `集計：${new Date().toISOString().slice(0, 16)}Z 時点から遡って数えた。合計の数字だけ（1件ごとの記録・IP・個人を特定できるものは載せない）。`, "", body].join("\n");
   console.log(full);
   if (args.includes("--post")) console.log(`\n投稿しました: ${post(full)}`);
 }

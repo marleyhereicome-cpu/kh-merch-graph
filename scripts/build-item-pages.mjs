@@ -233,12 +233,12 @@ function imageFor(sku, images, series, sourceUrl) {
   if (!v || FALLBACK_IMAGE_RE.test(v.split(/[?#]/)[0])) return null;
   if (/^https?:\/\//.test(v)) {
     const c = imageCredit(v, sourceUrl);
-    return { url: v, credit: c ? `Image: <a href="${esc(c.href)}" rel="noopener nofollow">${esc(c.name)}</a>` : "" };
+    return { url: v, credit: c ? `Image: <a href="${esc(c.href)}" rel="noopener nofollow" data-out="source">${esc(c.name)}</a>` : "" };
   }
   // リポジトリに置いたゲームのパッケージ画像（images/games/…）。CLAUDE.md の例外。
   return {
     url: `${ORIGIN}${series.path}${v.replace(/^\.?\//, "")}`,
-    credit: sourceUrl ? `Image: <a href="${esc(sourceUrl)}" rel="noopener nofollow">${esc(series.packageCredit)}</a>` : `Image: ${esc(series.packageCredit)}`,
+    credit: sourceUrl ? `Image: <a href="${esc(sourceUrl)}" rel="noopener nofollow" data-out="source">${esc(series.packageCredit)}</a>` : `Image: ${esc(series.packageCredit)}`,
   };
 }
 
@@ -818,6 +818,7 @@ ${body}
   <p>An independent fan project. Not affiliated with, endorsed or sponsored by the rights holders of any series listed here, or by any brand, maker, shop, marketplace or shipping service mentioned here. Nothing is sold on this site.</p>
   <p>All series titles, characters, names, logos and artwork belong to their respective owners. Fan-made items are labelled separately from official merchandise. Rights holders and brands: legal@merchgraph.app (<a href="/takedown">takedown requests</a>)</p>
 </footer>
+${outboundClickScript("brands")}
 </body>
 </html>
 `;

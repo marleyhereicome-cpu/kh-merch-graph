@@ -51,7 +51,7 @@ export function noPhotoHtml(sku, lang, opts) {
   const art = `<div class="nophoto np-${kind}"><img class="np-icon" src="/no-photo/${kind}.svg" alt="${esc(T.alt)}" width="120" height="120" loading="lazy"><span class="np-title">${esc(T[kind])}</span></div>`;
   if (!o.full && !o.parts) return art;
   const src = /^https?:\/\//.test(o.sourceUrl || "") ? o.sourceUrl : "";
-  const note = `<div class="np-more"><p class="np-note">${esc(T.note)}</p>${src ? `<a class="np-src" href="${esc(src)}" target="_blank" rel="noopener nofollow">${esc(T.source)}</a>` : ""}</div>`;
+  const note = `<div class="np-more"><p class="np-note">${esc(T.note)}</p>${src ? `<a class="np-src" href="${esc(src)}" target="_blank" rel="noopener nofollow" data-out="source">${esc(T.source)}</a>` : ""}</div>`;
   return o.parts ? { art, note } : art + note;
 }
 

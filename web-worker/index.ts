@@ -14,8 +14,10 @@
 // - すべての応答にセキュリティ関連のヘッダーを付ける（routes.ts の SECURITY_HEADERS）。
 // - /api/contact は問い合わせフォームの送信先（contact.ts）、/api/csp-report は CSP 違反の報告の受け口。
 // - /api/click・/api/clicks は外部リンクのクリックの記録と集計（clicks.ts、2026-11-12）。
+// - ?ref=<印> 付きで来たページの表示を、印ごと・1時間ごとの合計で数える（refs.ts、2026-12-03）。
 import { handleContact, type ContactEnv } from "./contact.js";
 import { clickSummary, recordClick, type ClicksEnv } from "./clicks.js";
+import { countRef, shouldCountRef, type RefKV } from "./refs.js";
 import { IP_PREFIXES, LIVE_IPS, LEGACY_FALLBACK, ROOT_PAGE, SECURITY_HEADERS, ipAliasPath, legacyPath, redirectTable } from "./routes.js";
 import redirectsJson from "../src/data/redirects.json" with { type: "json" };
 
@@ -109,7 +111,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === "/api/contact") return handleContact(request, env);
   if (path === "/api/csp-report") return cspReport(request);
   // 外部リンクのクリックの記録と集計（2026-11-12、clicks.ts）
-  if (path === "/api/click") return recordClick(request, env, LIVE_IPS, isPreviewHost(url.hostname));
+  // "brands" はファンメイドのブランドのページ（作品をまたぐ）からのクリック（2026-12-03〜）
+  if (path === "/api/click") return recordClick(request, env, [...LIVE_IPS, "brands"], isPreviewHost(url.hostname));
   if (path === "/api/clicks") return clickSummary(request, env);
 
   // 404 ページそのものの URL も 404 で返す（検索結果に載らないように）
@@ -146,8 +149,15 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const res = withSecurityHeaders(await route(request, env));
+    // 流入の印（?ref=）を数える。本番だけ（PR のプレビューは数えない）。数え終わるのを待たずにページを返す
+    const ref = isPreviewHost(new URL(request.url).hostname) ? null : shouldCountRef(request, res);
+    if (ref) {
+      const p = countRef(env.MG_KV as RefKV | undefined, request, ref);
+      if (ctx) ctx.waitUntil(p);
+      else await p;
+    }
     // プレビューは検索エンジンに載せない
     if (isPreviewHost(new URL(request.url).hostname)) res.headers.set("X-Robots-Tag", "noindex");
     return res;

@@ -185,6 +185,10 @@ Claude は「承認の指示」がない限り `verified=true` を付けませ�
   - MCP の呼び出し元：外部／内部（接続先 `https://mcp.merchgraph.app/mcp?src=internal` からの呼び出し）／巡回（mcpbeat など監視・登録サイト）／Web版の画面から
   - 内部用の接続先からの呼び出しが1件も無い間は、内部と外部を合算して「区別なし」と書く。
 - 手動で動かす：Actions → 「Weekly metrics」→「Run workflow」。`baseline` に印を付けると直近7日と直近30日を書く（初回の基準）。
+  - `hours` に数字（例 `48`）を入れると、直近N時間だけを数えて Issue に書く（投稿の効果を見るとき）。
+- 投稿ごとの流入（2026-12-03〜）：投稿に貼る URL の後ろに `?ref=<印>`（英数字とハイフン、32字まで。例 `https://merchgraph.app/kingdomhearts/exhibition-2027?ref=x-1206`）を付ける。
+  その印で来たページの表示を、1時間ごとの合計だけ KV（`ref:*`）に残す（`web-worker/refs.ts`。IP などは残さない）。週次の数字に「流入の印（?ref=）別」の表が出る。
+  人のブラウザと、X・Discord などのリンクの下見をするボットは分けて数える。
 - Issue は #162（https://github.com/marleyhereicome-cpu/kh-merch-graph/issues/162）。
 - 最新のコメントを読む（REST だけを使うので、Claude のセッションからも動く）：
   ```

@@ -28,7 +28,7 @@ describe("2. images are shown whole, with the source credited under them", () =>
   it("every item page with a photo shows 'Image: <site>' as a link right under it", () => {
     const withPhoto = built.pages.filter((p) => p.html.includes('<div class="photo"><img'));
     expect(withPhoto.length).toBeGreaterThan(100);
-    for (const p of withPhoto) expect(p.html).toMatch(/<\/div><div class="credit" id="credit">Image: <a href="https?:\/\/[^"]+" rel="noopener nofollow">[^<]+<\/a><\/div>/);
+    for (const p of withPhoto) expect(p.html).toMatch(/<\/div><div class="credit" id="credit">Image: <a href="https?:\/\/[^"]+" rel="noopener nofollow" data-out="source">[^<]+<\/a><\/div>/);
   });
   it("catalog cards, the panel, the first view and the hub show the credit as a link", () => {
     const tpl = readFileSync("templates/ip/index.html", "utf8");
