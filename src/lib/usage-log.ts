@@ -22,6 +22,8 @@ export interface UsageLogEntry {
   requested_ip: string | null;
   src: string | null;
   client?: string | null;
+  // 内部の呼び出し（司令塔・PM・自動タスク用の接続先 /mcp?src=internal、2026-12-03〜）なら "internal"
+  caller?: string | null;
   at: string;
 }
 

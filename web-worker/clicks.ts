@@ -2,7 +2,8 @@
 //
 // 記録（POST /api/click）
 //   ページの小さなスクリプトが、data-out の付いたリンクを押したときに { k, d, ip } を送る。
-//     k   リンクの種類：source（出典）／market（フリマの検索）／proxy（代行サービス）／shop（公式ショップ・小売）
+//     k   リンクの種類：source（出典）／market（フリマの検索）／proxy（代行サービス）／shop（公式ショップ・小売）／
+//         brand（ファンブランドの店。ファンメイドの品の出典・販路とブランドのページのショップへのリンク。2026-12-03〜）
 //     d   行き先のドメイン（例: jp.mercari.com）
 //     ip  作品（data/ips.csv の ip。例: kingdom-hearts）
 //   日時はサーバーが付ける。IP アドレス・User-Agent・リファラ・ページの URL など、個人を特定しうる情報は保存しない。
@@ -14,7 +15,7 @@
 //   週次ダイジェスト（司令塔のスケジュールタスク）がこの URL を読む。
 //
 // PR のプレビュー（*.workers.dev）からのクリックは記録しない（本番の集計を汚さないため）。
-export const CLICK_KINDS = ["source", "market", "proxy", "shop"] as const;
+export const CLICK_KINDS = ["source", "market", "proxy", "shop", "brand"] as const;
 export type ClickKind = (typeof CLICK_KINDS)[number];
 
 export const CLICK_TTL_SECONDS = 60 * 60 * 24 * 180;
@@ -124,7 +125,7 @@ export async function clickSummary(request: Request, env: ClicksEnv): Promise<Re
       from: since.toISOString(),
       to: now.toISOString(),
       ...summarize(names, since),
-      note: "Clicks on outbound links (source / market = marketplace search / proxy = proxy service / shop = official shop or retailer). Only link type, destination domain, series and time are recorded.",
+      note: "Clicks on outbound links (source / market = marketplace search / proxy = proxy service / shop = official shop or retailer / brand = fan brand shop). Only link type, destination domain, series and time are recorded.",
     },
     200,
     { "Cache-Control": "public, max-age=300" }

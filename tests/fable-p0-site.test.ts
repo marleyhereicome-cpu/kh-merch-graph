@@ -95,14 +95,14 @@ describe("F-06 / F-12 pages readable without JavaScript", () => {
 });
 
 describe("F-21 outbound click counting", () => {
-  it("accepts only the four link kinds, a domain and a live series", () => {
+  it("accepts only the five link kinds (brand = fan brand shop, 2026-12-03), a domain and a live series", () => {
     const ips = live.map((x) => x.ip);
     expect(parseClick({ k: "market", d: "jp.mercari.com", ip: "one-piece" }, ips)).toEqual({ k: "market", d: "jp.mercari.com", ip: "one-piece" });
     expect(parseClick({ k: "market", d: "www.Example.com", ip: "one-piece" }, ips)?.d).toBe("example.com");
     expect(parseClick({ k: "other", d: "jp.mercari.com", ip: "one-piece" }, ips)).toBeNull();
     expect(parseClick({ k: "source", d: "not a domain", ip: "one-piece" }, ips)).toBeNull();
     expect(parseClick({ k: "source", d: "example.com", ip: "not-a-series" }, ips)).toBeNull();
-    expect([...CLICK_KINDS]).toEqual(["source", "market", "proxy", "shop"]);
+    expect([...CLICK_KINDS]).toEqual(["source", "market", "proxy", "shop", "brand"]);
   });
   it("stores only kind, series, domain and time in the key, and counts them back", () => {
     const now = new Date("2026-11-12T10:00:00.000Z");
@@ -112,7 +112,7 @@ describe("F-21 outbound click counting", () => {
     const old = clickKey({ k: "source", d: "example.com", ip: "one-piece" }, new Date("2026-10-01T00:00:00.000Z"), "x");
     const s = summarize([key, old], new Date("2026-11-05T00:00:00.000Z"));
     expect(s.total).toBe(1);
-    expect(s.by_kind).toEqual({ source: 0, market: 0, proxy: 1, shop: 0 });
+    expect(s.by_kind).toEqual({ source: 0, market: 0, proxy: 1, shop: 0, brand: 0 });
     expect(s.by_domain).toEqual({ "buyee.jp": 1 });
   });
   it("writes one key per click on the live site, and nothing from a PR preview", async () => {
@@ -128,8 +128,10 @@ describe("F-21 outbound click counting", () => {
   });
   it("marks outbound links on series pages and item pages", () => {
     const tpl = readFileSync("templates/ip/index.html", "utf8");
-    for (const k of ["source", "proxy"]) expect(tpl).toContain(`data-out="${k}"`);
-    expect(tpl).toContain('data-out="${ch.kind}"');
+    expect(tpl).toContain(`data-out="proxy"`);
+    // ファンメイドの品の出典・店のリンクは brand（ファンブランドの店）として数える（2026-12-03）
+    expect(tpl).toContain("data-out=\"${isUnofficial ? 'brand' : 'source'}\"");
+    expect(tpl).toContain("data-out=\"${isUnofficial && ch.kind === 'shop' ? 'brand' : ch.kind}\"");
     expect(tpl).toContain("navigator.sendBeacon('/api/click'");
     const withSource = built.pages.find((p) => p.html.includes('data-out="source"'));
     expect(withSource).toBeTruthy();
