@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { FALLBACK_IMAGE_RE, loadIps, seriesFromIps } from "./lib/ips.mjs";
 import { noPhotoHtml } from "./lib/no-photo.mjs";
 import { FAN_MADE_NOTE_EN } from "./lib/fan-note.mjs";
+import { eventItems, eventPath, loadEvents, whereToBuy } from "./lib/events.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -703,7 +704,7 @@ function renderBrowse(series, items, lines, { seriesPages, characterPages }) {
     ],
   };
   const body = `  <h1>Browse all ${esc(series.name)} merchandise</h1>${coverageNoteHtml(series)}
-  <p class="lead">${esc(intro)}</p>
+  <p class="lead">${esc(intro)}</p>${loadEvents(series.ip, ROOT).map((e) => `\n  <p class="note"><a href="${esc(eventPath(series, e))}">${esc(e.short_en)} goods: prices and where to buy ›</a></p>`).join("")}
   <section class="list" id="series">
     <h2>By product line (${sortedSeries.length})</h2>
     <ul class="cols">${sortedSeries.map((p) => `<li><a href="${esc(p.path)}">${esc(p.line.name_en || p.line.name_ja)}</a> <span class="meta">· ${p.items.length}${p.line.release_date ? ` · ${yearOf(p.line.release_date)}` : ""}</span></li>`).join("")}</ul>
@@ -906,6 +907,119 @@ function brandRelated(s, brand, seriesByIp) {
   return `<section class="related brand-more"><h2>More from ${esc(brand.name)}</h2>${li.length ? `<ul>${li.join("")}</ul>` : ""}<p class="more"><a href="${esc(brand.path)}">All ${brand.items.length} ${brand.items.length === 1 ? "item" : "items"} from ${esc(brand.name)} ›</a></p></section>`;
 }
 
+// ---- 催し（展覧会など）のグッズのまとめページ（2026-12-03〜、scripts/lib/events.mjs・ip-config/<ip>/events.json） ----
+// 1ページで「発表済みのグッズ・発売時の価格・どこで買えるか」が分かるようにする。英語だけ。公式のロゴ・キービジュアルは使わない。
+export const MCP_URL = "https://mcp.merchgraph.app/mcp";
+const EVENT_CSS = `
+  main.event { max-width: 1040px; }
+  .ev-facts { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; }
+  .ev-facts li { padding: 4px 0 4px 14px; position: relative; }
+  .ev-facts li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .ev-when { font-size: 15px; font-weight: 700; margin: 6px 0 0; }
+  .ev-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .ev-links a { font-size: 13px; border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 4px 12px; text-decoration: none; }
+  .disclaimer { font-size: 13px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 6px; padding: 8px 12px; margin: 14px 0 0; }
+  .ev-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .card .pic { background: #fff; border-radius: 8px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .card .pic img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+  .card .pic .nophoto .np-icon { width: 96px; height: 96px; }
+  .card .pic .nophoto .np-title { font-size: 13px; }
+  .card h3 { font-size: 15px; line-height: 1.4; margin: 2px 0 0; }
+  .card .ja { font-size: 12px; }
+  .card .price { font-size: 17px; margin: 0; }
+  .card .fx { font-size: 12px; color: var(--muted); }
+  .where { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 4px; padding: 2px 8px; align-self: flex-start; }
+  .where-online { background: #E5EEF8; color: #23456E; } .where-venue { background: #F6EBD3; color: #6B4E0E; }
+  .where-ticket { background: #E9F3E6; color: #2D5A24; } .where-bonus { background: #EFEAF6; color: #4A3B73; } .where-unknown { background: #EEE; color: #555; }
+  .card .links { margin-top: auto; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .empty { background: #fff; border: 1px dashed var(--line-2); border-radius: 12px; padding: 16px; font-size: 14px; }
+  .ask pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 6px 0 10px; }
+  .ask code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font-size: 13px; word-break: break-all; }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .card { padding: 8px; } .card h3 { font-size: 13px; } .card .price { font-size: 15px; } }
+`;
+const fmtDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+function fxText(yen, rates) {
+  if (!(yen > 0)) return "";
+  const parts = ["USD", "EUR", "GBP"].map((c) => (rates[c] ? money(Math.round((yen / rates[c]) * 100) / 100, c) : "")).filter(Boolean);
+  return parts.length ? `about ${parts.join(" · ")}` : "";
+}
+function eventCard(s, series, images, rates) {
+  const src = sourceUrlsOf(s.source_url)[0] || "";
+  const img = imageFor(s.sku_id, images, series, src);
+  const w = whereToBuy(s);
+  const price = priceInfo(s);
+  const yen = Number(s.msrp_jpy);
+  const priceLine = w.key === "bonus" ? "Not for sale" : price.amount ? price.text : "Price not announced yet";
+  const fx = w.key !== "bonus" && price.amount && (s.currency || "JPY") === "JPY" ? fxText(yen, rates) : "";
+  const pic = img
+    ? `<div class="pic"><img src="${esc(img.url)}" alt="${esc(nameOf(s))}" loading="lazy" referrerpolicy="no-referrer"></div>${img.credit ? `<p class="credit">${img.credit}</p>` : ""}`
+    : `<div class="pic">${noPhotoHtml(s.sku_id, "en", { esc })}</div>`;
+  const ja = s.name_ja && s.name_ja !== s.name_en ? `<p class="ja" lang="ja">${esc(s.name_ja)}</p>` : "";
+  return `<li class="card" data-where="${w.key}">${pic}
+      <span class="where where-${w.key}" title="${esc(w.label)}">${esc(w.short)}</span>
+      <h3>${esc(s.name_en || s.name_ja || s.sku_id)}</h3>${ja}
+      <p class="price">${esc(priceLine)}</p>${fx ? `<p class="fx">${esc(fx)}</p>` : ""}
+      <p class="links"><a href="${esc(itemPathIn(series, s.sku_id))}">Item page ›</a>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener" data-out="source">Official info ↗</a>` : ""}</p>
+    </li>`;
+}
+export function renderEventPage(e, series, items, images, rates) {
+  const path = eventPath(series, e);
+  const url = ORIGIN + path;
+  const sorted = [...items].sort((a, b) => whereToBuy(a).group - whereToBuy(b).group || nameOf(a).localeCompare(nameOf(b)));
+  const counts = {};
+  for (const s of sorted) counts[whereToBuy(s).key] = (counts[whereToBuy(s).key] ?? 0) + 1;
+  const when = `${fmtDay(e.start)} – ${fmtDay(e.end)} · ${e.venue_en}`;
+  const title = `${e.short_en} goods: prices and where to buy (${e.city_en} ${e.start.slice(0, 4)}) | Merchgraph`;
+  const description = `Every announced ${e.name_en} goods item in English: original price in yen with an approximate dollar and euro price, whether it is venue-only, online pre-order or a free admission bonus, and links to the official announcement. Unofficial fan summary.`;
+  const LEGEND = { online: "Venue + online", venue: "Venue only", ticket: "Ticket bundle", bonus: "Admission bonus (not for sale)", unknown: "See announcement" };
+  const legend = Object.entries(counts).map(([k, n]) => `<span class="where where-${k}">${esc(LEGEND[k])}: ${n}</span>`).join("");
+  const sample = sorted.find((s) => whereToBuy(s).key !== "bonus" && s.name_ja);
+  const sampleTitle = sample ? `${sample.name_ja} 新品未開封` : "KH 25周年展 グッズ 新品未開封";
+  const list = sorted.length
+    ? `<div class="ev-legend">${legend}</div>
+    <ul class="grid" style="list-style:none;margin:0;padding:0">${sorted.map((s) => eventCard(s, series, images, rates)).join("")}</ul>
+    <p class="note">Prices are the official release prices (tax included) as announced; dollar, euro and pound figures are rough conversions at a fixed rate, not what a shop or proxy will charge. Pictures stay with their credited source.</p>`
+    : `<div class="empty">The goods line-up was announced on 3 Dec 2026 and we are adding the items now. Until then, see the goods on the <a href="${esc(e.links[0]?.url || "")}" target="_blank" rel="noopener" data-out="source">official exhibition site ↗</a>.</div>`;
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ExhibitionEvent",
+        name: e.name_en,
+        startDate: e.start,
+        endDate: e.end,
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: { "@type": "Place", name: e.venue_en.split(",")[0], address: e.venue_en },
+        url: e.links[0]?.url,
+      },
+      itemListLd(`${e.short_en} goods`, url, sorted, series),
+      breadcrumbLd([["Merchgraph", `${ORIGIN}/`], [series.name, ORIGIN + series.path], [`${e.short_en} goods`, url]]),
+    ],
+  };
+  const body = `<style>${EVENT_CSS}</style>
+  <h1>${esc(e.short_en)} goods: prices and where to buy</h1>
+  <p class="ja" lang="ja">${esc(e.name_ja)}</p>
+  <p class="ev-when">${esc(when)}</p>
+  <ul class="ev-facts">${e.facts_en.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+  <div class="ev-links">${e.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" data-out="${esc(l.kind || "source")}">${esc(l.label)} ↗</a>`).join("")}</div>
+  <p class="disclaimer"><b>Unofficial summary.</b> Merchgraph is an independent fan project with no connection to the exhibition, its organisers or ${esc(series.rights)}. Check the official site before you buy or travel. Event facts checked ${esc(fmtDay(e.facts_checked))}.</p>
+  <section class="list">
+    <h2>Announced goods (${sorted.length})</h2>
+    ${list}
+  </section>
+  <section class="ask">
+    <h2>Ask an AI</h2>
+    <p>Found one of these on Mercari or Yahoo! Auctions? Connect an AI assistant to Merchgraph and paste the listing. For example:</p>
+    <pre>Paste this Mercari listing title and tell me what it is and what it cost at the exhibition:
+「${esc(sampleTitle)}」</pre>
+    <p>Add Merchgraph as a remote MCP server (in Claude: a custom connector) with this URL: <code>${esc(MCP_URL)}</code></p>
+    <p class="note">It answers with the matching catalog item, its original price and links to the sources. The answer is a guide, not a verdict on whether a listing is genuine.</p>
+  </section>`;
+  return pageShell({ series, title, description, url, ld, body, crumbs: [["Merchgraph", "/"], [series.name, series.path], [`${e.short_en} goods`, ""]] }).replace("<main>", '<main class="event">').replace("</body>", `${outboundClickScript(series.ip)}\n</body>`);
+}
+
 // ---- 実行 ----
 // brandOnly：data/listing_scope.csv の brand_only の sku_id（テストでは差し替えられる。2026-11-30〜）
 export function buildItemPages({ write = true, series = SERIES, catalog = readJson("src/data/catalog.json"), lastmodOf, brandOnly = brandOnlySet() } = {}) {
@@ -955,6 +1069,13 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
     }
     const collectionPages = [...cols.seriesPages, ...cols.characterPages].map((p) => ({ ...p, series: x, html: renderCollection(p, x, lines) }));
     collections.push(...collectionPages, { kind: "browse", id: "browse", path: browsePath(x), series: x, html: renderBrowse(x, items, lines, cols) });
+    // 催しのグッズのまとめページ（ip-config/<ip>/events.json。2026-12-03〜）
+    const fx = Object.fromEntries(readJsonOr("src/data/fx_rates.json", []).map((r) => [r.currency, Number(r.jpy_per_unit)]));
+    for (const e of loadEvents(x.ip, ROOT)) {
+      const evItems = eventItems(e, items);
+      collections.push({ kind: "event", id: e.slug, path: eventPath(x, e), series: x, items: evItems, html: renderEventPage(e, x, evItems, images, fx) });
+      urls.push({ loc: ORIGIN + eventPath(x, e), lastmod: newest(evItems) });
+    }
     allLive.push(...items);
     const seriesDate = newest(items);
     urls.push(
@@ -985,6 +1106,7 @@ export function buildItemPages({ write = true, series = SERIES, catalog = readJs
       rmSync(join(ROOT, "web", x.path, "series"), { recursive: true, force: true });
       rmSync(join(ROOT, "web", x.path, "character"), { recursive: true, force: true });
       rmSync(join(ROOT, "web", x.path, "browse.html"), { force: true });
+      for (const e of loadEvents(x.ip, ROOT)) rmSync(join(ROOT, "web", `${eventPath(x, e)}.html`), { force: true });
     }
     for (const x of live) mkdirSync(itemDirOf(x), { recursive: true });
     for (const p of pages) writeFileSync(join(itemDirOf(p.series), `${p.sku}.html`), p.html);

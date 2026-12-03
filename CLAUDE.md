@@ -82,6 +82,11 @@ ip-config/<ip>/  作品ごとの設定（文言の差分・季節企画・BGM・
   王冠型のカード（cardStyle: crown）とカードの棚は KH 専用。ほかの作品は既定の plain か、その作品用に決めた形。
   2026-11-12 より後に公開する作品は、design.json が approved（Marley 承認済み）でないとビルドが止まる。
 
+### 催しのグッズのまとめページ（2026-12-03〜）
+- `ip-config/<ip>/events.json` に催し（会期・会場・入場券・公式のリンク・グッズの絞り方 match）を書くと、`npm run build:pages` が `/<作品>/<slug>`（例: `/kingdomhearts/exhibition-2027`）を作る（生成物）。作品ページ・トップ・browse から1行ずつリンクする（`link_until` を過ぎたら出さない）。
+- グッズは catalog.csv から match（line_id の頭・source_url・名前・include/exclude）で毎回選ぶ。行を足せばページも増える。「どこで買えるか」は `scripts/lib/events.mjs` の whereToBuy（acquisition_type・availability_hint・typical_channels・名前と notes の言葉）で決める。
+- KH 25周年展のグッズの行は、line_id を `kh-25th-exhibition-` で始めるか、source_url に公式サイト（`kh25th-exhibition`）を入れる。入場特典は acquisition_type=novelty、会場限定は availability_hint=event_only、事前通販ありは notes に「事前通販」と書く。
+
 ### 作品を示していないファンメイドの品（`data/listing_scope.csv`、2026-11-30〜）
 - ファンメイド掲載ルール §2-2 の運用。ブランドが作品やキャラクターを一切示していない品は、このファイルに `sku_id,brand_only,<理由>,<日付>` の1行を足す（catalog.csv の列は増やさない）。
 - その品は、作品のページ・まとめのページ・サイトマップ・ファーストビュー・discover から外れ、ブランドのページの「Other items」にだけ出る。商品ページの URL と explain_product・resolve_listing の個別の照会はそのまま。詳しくは docs/SPEC.md §2.17。
