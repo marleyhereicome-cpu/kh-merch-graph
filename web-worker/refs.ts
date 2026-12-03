@@ -56,3 +56,21 @@ export async function countRef(kv: RefKV | undefined, request: Request, ref: str
     /* 数えられなくてもページは返す */
   }
 }
+
+// 流入の印つきで来た人の外部リンクのクリック（2026-12-03〜）。ページの JS が ?ref=（同じタブの中では sessionStorage）を
+// クリックの記録に r として添え、サーバーが「印 × 行き先の種類 × 1時間」の合計を足す。
+//   キー：refclick:<YYYY-MM-DDTHH>:<印>:<行き先の種類>   値：件数
+export const REF_CLICK_PREFIX = "refclick:";
+export function refClickKey(ref: string, kind: string, now: Date): string {
+  return `${REF_CLICK_PREFIX}${now.toISOString().slice(0, 13)}:${ref}:${kind}`;
+}
+export async function countRefClick(kv: RefKV | undefined, ref: string, kind: string, now = new Date()): Promise<void> {
+  if (!kv?.get) return;
+  const key = refClickKey(ref, kind, now);
+  try {
+    const n = Number((await kv.get(key)) ?? 0) || 0;
+    await kv.put(key, String(n + 1), { expirationTtl: REF_TTL_SECONDS });
+  } catch {
+    /* 数えられなくても応答は返す */
+  }
+}

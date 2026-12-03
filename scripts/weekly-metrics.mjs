@@ -107,6 +107,19 @@ export function summarizeRefs(rows, sinceMs) {
   return out;
 }
 
+/** refclick:<YYYY-MM-DDTHH>:<印>:<行き先の種類>（web-worker/refs.ts。2026-12-03〜）。印つきで来た人の外部リンクのクリック */
+export function summarizeRefClicks(rows, sinceMs) {
+  const out = { total: 0, by_ref_kind: {} };
+  const from = Math.floor(sinceMs / 3600000) * 3600000;
+  for (const { name, count } of rows) {
+    const m = /^refclick:(\d{4}-\d{2}-\d{2}T\d{2}):([a-z0-9-]{1,32}):([a-z]+)$/.exec(name);
+    if (!m || !(count > 0) || Date.parse(`${m[1]}:00:00Z`) < from) continue;
+    out.total += count;
+    bump(out.by_ref_kind, `${m[2]} → ${CLICK_KIND_LABELS[m[3]] ?? m[3]}`, count);
+  }
+  return out;
+}
+
 // ---- Cloudflare API ----
 async function cf(path, init = {}) {
   const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -258,6 +271,7 @@ export function renderPeriod(period, clicks, usage, pv, { internalSeen, refs = n
     lines.push(`**流入の印（?ref=）別のページ表示：人 ${refs.human}件・リンクの下見のボット ${refs.bot}件**`, "", table("印（人）", refs.by_ref), "");
     if (Object.keys(refs.by_ref_area).length) lines.push(table("印 × ページの場所（人）", refs.by_ref_area), "");
     if (refs.bot) lines.push(table("印（ボット：X・Discord などのリンクの下見）", refs.by_ref_bot), "");
+    if (refs.clicks) lines.push(`印つきで来た人の外部リンクのクリック：${refs.clicks.total}件`, "", table("印 × 行き先の種類", refs.clicks.by_ref_kind), "");
   }
   lines.push(`**外部リンクのクリック：${clicks.total}件**`, "", table("行き先の種類", clicks.by_kind, CLICK_KIND_LABELS), "", table("作品", clicks.by_series), "");
   lines.push(`**MCP の利用：${usage.total}件**`, "");
@@ -295,10 +309,13 @@ async function collect(hoursList) {
   const refNames = (await listKeys("ref:")).filter((n) => { const t = refKeyTime(n); return !(t < sinceMax - 3600000); });
   const refValues = await getValues(refNames);
   const refRows = refNames.map((name, i) => ({ name, count: Number(refValues[i]) || 0 }));
+  const refClickNames = (await listKeys("refclick:")).filter((n) => { const t = Date.parse(`${n.split(":")[1]}:00:00Z`); return !(t < sinceMax - 3600000); });
+  const refClickValues = await getValues(refClickNames);
+  const refClickRows = refClickNames.map((name, i) => ({ name, count: Number(refClickValues[i]) || 0 }));
   const parts = [];
   for (const h of hoursList) {
     const since = now - h * 3600000;
-    parts.push(renderPeriod(periodLabel(h), summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(h), { internalSeen, refs: summarizeRefs(refRows, since) }));
+    parts.push(renderPeriod(periodLabel(h), summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(h), { internalSeen, refs: { ...summarizeRefs(refRows, since), clicks: summarizeRefClicks(refClickRows, since) } }));
   }
   return { body: parts.join("\n"), internalSeen };
 }
