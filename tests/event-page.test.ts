@@ -61,6 +61,7 @@ describe("the page", () => {
     expect(html).toContain("Image: <a");
     expect(html).toContain("5 Feb 2027 – 4 Apr 2027");
     expect(html).toContain("Unofficial summary.");
+    expect(html).toContain("no connection to the exhibition or its organisers, or to the rights holders (");
     expect(html).toContain(MCP_URL);
     expect(html).toContain("Paste this Mercari listing title");
     expect(html).not.toMatch(/<img[^>]*logo/i);
