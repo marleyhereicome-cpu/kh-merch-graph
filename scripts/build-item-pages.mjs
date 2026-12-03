@@ -1005,7 +1005,7 @@ export function renderEventPage(e, series, items, images, rates) {
   <p class="ev-when">${esc(when)}</p>
   <ul class="ev-facts">${e.facts_en.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
   <div class="ev-links">${e.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" data-out="${esc(l.kind || "source")}">${esc(l.label)} ↗</a>`).join("")}</div>
-  <p class="disclaimer"><b>Unofficial summary.</b> Merchgraph is an independent fan project with no connection to the exhibition, its organisers or ${esc(series.rights)}. Check the official site before you buy or travel. Event facts checked ${esc(fmtDay(e.facts_checked))}.</p>
+  <p class="disclaimer"><b>Unofficial summary.</b> Merchgraph is an independent fan project with no connection to the exhibition or its organisers, or to the rights holders (${esc(series.rights)}). Check the official site before you buy or travel. Event facts checked ${esc(fmtDay(e.facts_checked))}.</p>
   <section class="list">
     <h2>Announced goods (${sorted.length})</h2>
     ${list}
