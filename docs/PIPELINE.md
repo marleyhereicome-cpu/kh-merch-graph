@@ -8,6 +8,7 @@
 | Claude に頼む | `.github/workflows/claude.yml` | Issue・コメントに `@claude` と書いたとき | Claude が作業して、ブランチと PR（変更提案）を作る |
 | 自動公開 | `.github/workflows/deploy.yml` | `main` に変更が入ったとき（PRのマージ後） | テストとデータ検証を通してから、公開版（MCPサーバーとWebページ）を更新する |
 | 週次点検 | `.github/workflows/weekly.yml` | 毎週月曜 10:00（日本時間） | カバレッジ・前提・出典URLを点検して、結果を Issue にまとめる |
+| 週次の数字 | `.github/workflows/weekly-metrics.yml` | 毎週月曜 16:00（日本時間）＋手動 | 外部リンクのクリック・MCP の利用・サイトの訪問を数え、Issue「Weekly metrics」に1週1コメントで書く |
 
 用語メモ:
 - **Issue** = GitHub上の「お願い・メモ」の書き込み欄。
@@ -174,3 +175,14 @@ Claude は「承認の指示」がない限り `verified=true` を付けませ�
   - 印を外して動かすと、その一覧のブランチを削除する。
 - 消さないもの：`main`、まだ開いている PR のブランチ、main に取り込まれていない変更が残っているブランチ。
 - 結果は、その実行の画面の「Summary」に一覧で出る。
+
+## 週次の数字（2026-12-03〜）
+- ワークフロー：`.github/workflows/weekly-metrics.yml`（「Weekly metrics」）。毎週月曜 07:00 UTC（日本時間 16:00）と手動実行。本体は `scripts/weekly-metrics.mjs`。
+- 読むもの：Cloudflare KV の `click:*`（外部リンクのクリック）と `usage:*`（MCP の利用）を Cloudflare の API から直接読む（`/api/clicks` はプロキシで読めないことがあるため使わない）。サイトの訪問は Cloudflare Web Analytics（取れなければ「取れない」と書く）。
+- 書くもの：GitHub の Issue「Weekly metrics」に、合計の数字だけを1週1コメント。1件ごとの記録・IP・個人を特定できるものは書かない。
+- 分け方
+  - クリックの行き先：出典（source）／フリマ検索（market）／代行（proxy）／公式ショップ・小売（shop）／ファンブランドの店（brand。ファンメイドの品の店・出典のリンク）
+  - MCP の呼び出し元：外部／内部（接続先 `https://mcp.merchgraph.app/mcp?src=internal` からの呼び出し）／巡回（mcpbeat など監視・登録サイト）／Web版の画面から
+  - 内部用の接続先からの呼び出しが1件も無い間は、内部と外部を合算して「区別なし」と書く。
+- 手動で動かす：Actions → 「Weekly metrics」→「Run workflow」。`baseline` に印を付けると直近7日と直近30日を書く（初回の基準）。
+- 最新のコメントを読む：`gh issue view "Weekly metrics" --repo marleyhereicome-cpu/kh-merch-graph --comments`（番号でも可）

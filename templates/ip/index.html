@@ -2368,7 +2368,7 @@ function panelHtml(item, detail, imageMap, catalog) {
       <h3>${escapeHtml(t('secWhere'))}</h3>
       <div class="badge ${badge.cls}"><span class="dot"></span>${escapeHtml(badge.label)}</div>
       ${chans.length ? `<p class="sub" style="margin-top:10px">${escapeHtml(t('searchOn'))}</p>
-        <div class="channel-links">${chans.map((ch) => `<a href="${escapeHtml(channelUrl(ch, detail, item))}" target="_blank" rel="noopener" data-out="${ch.kind}">${escapeHtml(JA ? ch.ja : ch.label)} ↗</a>`).join('')}</div>` : ''}
+        <div class="channel-links">${chans.map((ch) => `<a href="${escapeHtml(channelUrl(ch, detail, item))}" target="_blank" rel="noopener" data-out="${isUnofficial && ch.kind === 'shop' ? 'brand' : ch.kind}">${escapeHtml(JA ? ch.ja : ch.label)} ↗</a>`).join('')}</div>` : ''}
       ${otherChans.length ? `<p class="sub" style="margin-top:8px">${escapeHtml(t('alsoSoldAt'))} ${otherChans.map((c) => escapeHtml(channelDisplayName(c))).join(' · ')}</p>` : ''}
       ${showCheck ? `<p class="sub" style="margin-top:10px"><a href="${escapeHtml(checkerUrl())}">${escapeHtml(t('checkListing'))}</a></p>` : ''}
       ${needsProxy ? proxyNoteHtml(chans) : ''}
@@ -2380,8 +2380,8 @@ function panelHtml(item, detail, imageMap, catalog) {
       ${verifiedLine(detail)}
       <p class="sub">${sourceUrls.map((u) => escapeHtml(creditFor(u))).join(' · ')}${detail?.line?.maker ? ` · ${escapeHtml(detail.line.maker)}` : ''}</p>
       ${sourceUrls.length === 1
-        ? `<a href="${escapeHtml(sourceUrls[0])}" target="_blank" rel="noopener" data-out="source">${escapeHtml(t('sourceLink'))}</a>`
-        : `<ul class="source-list">${sourceUrls.map((u) => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener" data-out="source">${escapeHtml(creditFor(u))} ↗</a></li>`).join('')}</ul>`}</div>` : ''}
+        ? `<a href="${escapeHtml(sourceUrls[0])}" target="_blank" rel="noopener" data-out="${isUnofficial ? 'brand' : 'source'}">${escapeHtml(t('sourceLink'))}</a>`
+        : `<ul class="source-list">${sourceUrls.map((u) => `<li><a href="${escapeHtml(u)}" target="_blank" rel="noopener" data-out="${isUnofficial ? 'brand' : 'source'}">${escapeHtml(creditFor(u))} ↗</a></li>`).join('')}</ul>`}</div>` : ''}
 
     <div class="panel-section">
       <h3>${escapeHtml(t('secShare'))}</h3>
@@ -2683,7 +2683,8 @@ initGacha();
 
 // ---------------------------------------------------------------------------
 // 外部リンクのクリックを数える（2026-11-12、Fable監修 F-21）。
-// data-out の付いたリンク（source=出典、market=フリマの検索、proxy=代行サービス、shop=公式ショップ・小売）だけ。
+// data-out の付いたリンク（source=出典、market=フリマの検索、proxy=代行サービス、shop=公式ショップ・小売、
+// brand=ファンブランドの店（ファンメイドの品の出典・販路。2026-12-03〜））だけ。
 // 送るのはリンクの種類・行き先のドメイン・作品の3つだけ。日時はサーバーが付ける。個人を特定する情報は送らない。
 // 集計は https://merchgraph.app/api/clicks（web-worker/clicks.ts）。
 // ---------------------------------------------------------------------------

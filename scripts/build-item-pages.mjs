@@ -442,7 +442,7 @@ ${PAGE_CSS}</style>
   <section>
     <h2>Where this was checked</h2>
     <p>${verified ? "✓ Verified against the source." : "Being checked (not yet verified)."}</p>
-    ${sources.length ? `<ul>${sources.map((u) => `<li><a href="${esc(u)}" rel="noopener nofollow" data-out="source">${esc(hostOf(u))}</a></li>`).join("")}</ul>` : ""}
+    ${sources.length ? `<ul>${sources.map((u) => `<li><a href="${esc(u)}" rel="noopener nofollow" data-out="${official ? "source" : "brand"}">${esc(hostOf(u))}</a></li>`).join("")}</ul>` : ""}
   </section>
 
   ${related}
