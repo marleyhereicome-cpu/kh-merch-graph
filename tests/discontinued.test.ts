@@ -31,7 +31,11 @@ describe("availability_hint = discontinued (販売終了)", () => {
   });
   it("fan-made rows are never discontinued (掲載ルール§4、2026-11-26：在庫は追わない)", () => {
     expect(catalog.filter((s) => s.official.trim().toLowerCase() === "false" && s.availability_hint === "discontinued")).toHaveLength(0);
-    const reset = catalog.filter((s) => s.notes.includes("方針変更：在庫は追わない（掲載ルール§4）"));
+    // 記録は 2026-12-03 から notes ではなく data/notes_history.csv にある
+    const logged = new Set(
+      readFileSync("data/notes_history.csv", "utf8").split("\n").filter((l) => l.includes("方針変更：在庫は追わない（掲載ルール§4）") && l.split(",")[1] === "catalog").map((l) => l.split(",")[0])
+    );
+    const reset = catalog.filter((s) => logged.has(s.sku_id));
     expect(reset).toHaveLength(44);
     for (const s of reset) {
       expect(s.sku_id.startsWith("sugoi-kh-")).toBe(true);

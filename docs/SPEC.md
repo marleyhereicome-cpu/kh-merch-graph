@@ -258,6 +258,23 @@ Web版（merchgraph.app）の Worker が、`from_path` へのアクセスを `to
 - ファイルに無い品は今までどおり。行を消せば、元の作品のページに戻る。
 - 印付けはデータマージ専用セッションが行う（コードの変更はいらない）。
 
+### 2.18 `notes_history.csv` — notes の作業の記録（2026-12-03）
+catalog.csv・product_lines.csv の `notes` は **利用者に見せてよい文だけ**（MCP の explain_product がそのまま AI に返す）。作業の記録はこのファイルに書く。Web版・MCP には出さない（build:data で JSON にしない）。
+
+| 列 | 内容 |
+|---|---|
+| key | catalog は sku_id、product_lines は line_id（catalog.csv・product_lines.csv に無いとエラー） |
+| file | `catalog` か `product_lines` |
+| date | 記録の日（YYYY-MM-DD、分からなければ空） |
+| label | 記録の種類（例：「注記の決定を受けた修正」「リンク切れ処理」「発掘の記録」「画像URL」。無ければ空） |
+| text | 記録の文 |
+
+- **どちらに書くか**：いつ・どのセッションが・何を直したか、出典の確認メモ、画像URL、「第N便で発見」などの作業のメモ → notes_history.csv。品そのものについて利用者に伝えたい事実（「店の販売価格（メーカー定価は未確認）」など）→ notes。
+- **無人マージ・データマージ**が、発掘の CSV の notes を取り込むときに分ける（発掘側の CSV の書き方は変えない）。修正の記録は notes に「[YYYY-MM-DD …]」で足さず、notes_history.csv に1行足す。
+- validate は、notes に「[YYYY-MM-DD」「第N便」「画像:」「セッションで判断」「推測値」があると知らせる（今は警告。`scripts/validate-data.mjs` の `NOTES_WORK_LOG_LEVEL` を "error" にするとエラー）。
+- 2026-12-03 に、それまでの notes から記録を移した（`scripts/migrate-notes-history.mjs`、1回だけ）。
+
+## 3. MCPツール
 
 ### 3.1 `resolve_listing`
 入力：`title`(必須), `description`, `price_jpy`, `platform`(`mercari`/`yahoo`/`surugaya`/`mandarake`/`other`), `url`(任意・保存しない)
