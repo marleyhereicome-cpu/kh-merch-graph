@@ -3538,3 +3538,7 @@ uniqlo-kny-ut-zenitsu-2025,catalog,2026-12-03,入手先の確認,UNIQLO 公式�
 uniqlo-kny-ut2025-tanjiro-nezuko,catalog,2026-12-03,入手先の確認,UNIQLO 公式の商品ページが公開中であることを確認（2026-12-03）：https://www.uniqlo.com/jp/ja/products/E474438-000/00（商品番号 474438、00 WHITE、¥790）。typical_channels の先頭に uniqlo を足した。
 uniqlo-kny-ut2025-akaza-motif,catalog,2026-12-03,入手先の確認,UNIQLO 公式の商品ページが公開中であることを確認（2026-12-03）：https://www.uniqlo.com/jp/ja/products/E481119-000/00（商品番号 481119、66 BLUE、¥790）。typical_channels の先頭に uniqlo を足した。
 uniqlo-kny-ut2025-hashira-wisteria,catalog,2026-12-03,入手先の確認,UNIQLO 公式の商品ページが公開中であることを確認（2026-12-03）：https://www.uniqlo.com/jp/ja/products/E481120-000/00（商品番号 481120、00 WHITE、¥790）。typical_channels の先頭に uniqlo を足した。
+marushin-db-charajan-sukajan-piccolo,catalog,2026-12-03,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02,発売日は未確認（作品公式の2025-09-09のお知らせで販売中）。メーカー通販はchannels.csvに無いためnotesに記載。照合: https://dragon-ball-official.com/news/01_3679.html
+marushin-db-charajan-sukajan-piccolo,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
+monkastudios-db-goku-family,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
+monkastudios-db-gohan-vs-buu,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
