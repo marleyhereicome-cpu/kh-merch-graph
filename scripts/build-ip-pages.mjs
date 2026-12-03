@@ -19,7 +19,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, joinList, loadIpConfig, loadIps, publicIps } from "./lib/ips.mjs";
 import { ORIGIN, renderIpPage, validateIpConfig } from "./lib/ip-pages.mjs";
+import { eventLinks, eventPath, loadEvents } from "./lib/events.mjs";
 import { loadCatalogRows, seriesLinksHtml, staticItemsHtml, staticMetaText, staticSeriesHtml } from "./lib/static-content.mjs";
+
+// 催しのグッズのまとめページ（ip-config/<ip>/events.json）へのリンク（2026-12-03〜）。作品ページは1行、トップは作品ごとに1行
+const escHtml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmtMonth = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+export function eventLinkHtml(x, e, cls) {
+  const when = `${fmtMonth(e.start)} – ${fmtMonth(e.end)}`;
+  return `    <p class="${cls}" style="font-size:14px;margin:12px 0 0"><a href="${escHtml(eventPath(x, e))}"><b>${escHtml(e.short_en)}</b> (${escHtml(e.city_en)}, ${escHtml(when)}): every announced goods item, its price and where to buy it ›</a></p>\n`;
+}
 
 export function llmsTxt(template, ips) {
   const live = ips.filter((x) => x.status === "live");
@@ -56,7 +65,7 @@ export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brand
     const cfg = loadIpConfig(x.ip, root);
     errors.push(...validateIpConfig(x, cfg));
     // JavaScript が動かないとき用の商品の一覧（2026-11-12、F-12）
-    const extra = { static_items: staticItemsHtml(x, catalogRows) };
+    const extra = { static_items: staticItemsHtml(x, catalogRows), event_links: eventLinks(loadEvents(x.ip, root)).map((e) => eventLinkHtml(x, e, "event-link")).join("") };
     for (const [f, t] of Object.entries(templates)) pages.push({ ip: x.ip, file: join("web", x.path, f), html: renderIpPage(t, x, cfg, { file: `${x.ip}/${f}`, extra }) });
   }
   if (errors.length) throw new Error(errors.join("\n"));
@@ -66,6 +75,7 @@ export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brand
   const hub = renderShared(readFileSync(join(root, "templates", "hub.html"), "utf8"), {
     static_series: staticSeriesHtml(ips, catalogRows),
     static_meta: staticMetaText(ips, catalogRows),
+    static_events: ips.filter((x) => x.status === "live").flatMap((x) => eventLinks(loadEvents(x.ip, root)).map((e) => eventLinkHtml(x, e, "suggest event-link"))).join(""),
   }, "templates/hub.html");
   const notFound = renderShared(readFileSync(join(root, "templates", "404.html"), "utf8"), { series_links: seriesLinksHtml(ips) }, "templates/404.html");
   if (write) {

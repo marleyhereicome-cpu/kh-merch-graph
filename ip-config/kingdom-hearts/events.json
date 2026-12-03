@@ -1,0 +1,33 @@
+{
+  "events": [
+    {
+      "slug": "exhibition-2027",
+      "name_en": "KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION",
+      "name_ja": "KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION（キングダム ハーツ 25周年記念展覧会）",
+      "short_en": "KH 25th Anniversary Exhibition",
+      "start": "2027-02-05",
+      "end": "2027-04-04",
+      "city_en": "Tokyo",
+      "venue_en": "Mori Arts Center Gallery, Roppongi Hills Mori Tower 52F, Tokyo",
+      "facts_en": [
+        "Advance tickets have been on general sale since 3 Dec 2026, 12:00 JST, first come, first served by time slot, until 4 Feb 2027, 23:59 JST. Buy them on the official site.",
+        "Ticket prices (tax included): adults ¥3,200 on weekdays and ¥3,500 on weekends and holidays; children (age 4 to junior high) ¥1,800 / ¥2,100.",
+        "Every ticket comes with one random admission bonus (12 designs each, not for sale): a key-visual sticker (5–24 Feb), a clear card (25 Feb–16 Mar) or a paper clip (17 Mar–4 Apr)."
+      ],
+      "facts_checked": "2026-12-03",
+      "links": [
+        { "label": "Official exhibition site (tickets and goods)", "url": "https://www.sonymusicsolutions.co.jp/kh25th-exhibition/", "kind": "shop" },
+        { "label": "Official announcement, 3 Dec 2026 (PR TIMES, Japanese)", "url": "https://prtimes.jp/main/html/rd/p/000000130.000061313.html", "kind": "source" },
+        { "label": "Official X account @KH25th_EX", "url": "https://x.com/KH25th_EX", "kind": "source" }
+      ],
+      "link_until": "2027-05-31",
+      "match": {
+        "line_prefixes": ["kh-25th-exhibition", "kh25th-exhibition", "kh-25th-anniversary-exhibition"],
+        "source_contains": ["kh25th-exhibition"],
+        "name_contains": ["25th ANNIVERSARY EXHIBITION", "25周年記念展"],
+        "include": [],
+        "exclude": []
+      }
+    }
+  ]
+}
