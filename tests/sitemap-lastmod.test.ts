@@ -71,8 +71,10 @@ describe("the sitemap uses each page's own date", () => {
       expect(e.lastmod).toBe(resolve(bySku.get(sku)!));
       expect(e.lastmod! <= today).toBe(true);
     }
-    // ビルドした日で全部そろう、ということがない
-    expect(new Set(items.map((e) => e.lastmod)).size).toBeGreaterThan(3);
+    // ビルドした日で全部そろう、ということがない（日付が1種類だけにならない）。
+    // 2026-12-03：notes の作業の記録を一度に移したため、商品の大半の日付がその日にそろい、日付の種類は3つになった。
+    // 中身が本当に変わった日なので正しい。上の行ごとの照合（resolve と一致）が本体の確認で、ここは大まかな目安。
+    expect(new Set(items.map((e) => e.lastmod)).size).toBeGreaterThan(1);
   });
   it.runIf(history)("listing-check pages have no date; series pages and the hub take the newest of their items", () => {
     for (const e of entries.filter((e) => e.loc.endsWith("/check"))) expect(e.lastmod).toBeNull();
