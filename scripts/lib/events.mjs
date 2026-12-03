@@ -45,11 +45,14 @@ export const WHERE = {
   unknown: { group: 5, label: "Where it is sold: see the official announcement", short: "See announcement" },
 };
 const ONLINE_CHANNELS = new Set(["e-store", "amazon_jp", "tokyo_otaku_mode", "crunchyroll_store"]);
+// 通販が無いことを表す言い回し（「通販なし」「通販無し」「通販ナシ」「通販はありません」「通販の予定はない」「オンライン販売は行わない」など）
+const NO_ONLINE = /(?:通販|オンライン販売|オンラインショップ|事後通販|ネット販売)(?:は|の)?(?:予定(?:は|も)?)?(?:なし|無し|ナシ|ない|無い|ありません|行わない|行いません|しない|しません|予定はない|予定はありません|予定なし|対象外)|not (?:be )?(?:sold|available) online|no online sale|venue only/i;
 export function whereToBuy(s) {
   const text = `${s.name_ja ?? ""} ${s.name_en ?? ""} ${s.variant ?? ""} ${s.notes ?? ""}`;
-  if (/入場特典|admission bonus|entry bonus|admission gift/i.test(text) || ["novelty", "bonus"].includes(s.acquisition_type)) return { key: "bonus", ...WHERE.bonus };
-  if (/グッズ付き入場券|グッズ付入場券|ticket with goods|goods ticket|ticket bundle/i.test(text)) return { key: "ticket", ...WHERE.ticket };
-  const noOnline = /通販(?:なし|は(?:ない|無い|なし|行わない|ありません))|オンライン販売(?:なし|は(?:ない|無い|なし|ありません))|not sold online|venue only/i.test(text);
+  // グッズ付き入場券（有料の入場券とセットの品）は、acquisition_type=bonus でも入場特典（無料）より先に見る（2026-12-03）
+  if (/グッズ付き入場券|グッズ付入場券|goods[- ]included ticket|ticket with goods|goods ticket|ticket bundle/i.test(text)) return { key: "ticket", ...WHERE.ticket };
+  if (/入場特典|来場者特典|admission bonus|entry bonus|visitor bonus|admission gift/i.test(text) || ["novelty", "bonus"].includes(s.acquisition_type)) return { key: "bonus", ...WHERE.bonus };
+  const noOnline = NO_ONLINE.test(text);
   const channels = String(s.typical_channels ?? "").split("|").map((x) => x.trim().toLowerCase());
   const online = !noOnline && (/事前通販|通販|オンライン(?:ショップ|販売)|online (?:shop|sale|pre-?order)|pre-?order/i.test(text) || channels.some((c) => ONLINE_CHANNELS.has(c)));
   if (online) return { key: "online", ...WHERE.online };

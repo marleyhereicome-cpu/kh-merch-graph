@@ -66,7 +66,26 @@ BAD_VARIANT = re.compile(r"^(pre-?order|preorder|予約|予約受付中|sold ?ou
 # 画像の配信元として表示できないことが分かっているもの（claude/フォールバック対象sku_idリスト.md ほか）
 BAD_IMAGE_HOSTS = ("media.entertainmentearth.com", "nintendowire.com", "monogramdirect.com",
                    "toyhypeusa.com/wp-content/uploads", "sweetsandgeeks.com",
-                   "image.gamer.ne.jp")  # 4Gamer の記事画像。直リンクを断る（2026-11-12）
+                   "image.gamer.ne.jp",  # 4Gamer の記事画像。直リンクを断る（2026-11-12）
+                   # jumpichiban の店（Shopify）の画像。許可の無い店の画像は入れない（司令塔の決定 2026-12-03）。
+                   # Shopify の画像サーバーはどの店も cdn.shopify.com なので、店ごとのパスの先頭で当てる（ほかの店は止めない）
+                   "cdn.shopify.com/s/files/1/0657/6164/0702/")
+
+def image_blocked(url):
+    """画像の URL が BAD_IMAGE_HOSTS に当たるか。
+    「/」の無い項目はホスト名（そのサブドメインも）で、「/」のある項目は「ホスト名＋パス」の先頭で当てる。"""
+    m = re.match(r"https?://([^/?#]+)([^?#]*)", url or "", re.I)
+    if not m:
+        return False
+    host = m.group(1).lower().split("@")[-1].split(":")[0]
+    hostpath = host + m.group(2)
+    for h in BAD_IMAGE_HOSTS:
+        if "/" in h:
+            if hostpath.startswith(h) or hostpath.startswith("www." + h):
+                return True
+        elif host == h or host.endswith("." + h):
+            return True
+    return False
 # 例外として承認済みの行（Minimates Series 3、2026-10-21 Marley 承認）
 BAD_IMAGE_EXCEPT = {"dst-minimates-kh-s3-mickey-maleficent-2019", "dst-minimates-kh-s3-toybox-sora-ralph-2019",
                     "dst-minimates-kh-s3-jacksparrow-piratedonald-2019"}
@@ -208,7 +227,7 @@ for i, r in enumerate(NEW, 2):
     img = image_url(r)
     if not img:
         add("block", "notes に「画像: URL」が無い（画像の無い商品は追加しない）")
-    elif sid not in BAD_IMAGE_EXCEPT and any(h in img for h in BAD_IMAGE_HOSTS):
+    elif sid not in BAD_IMAGE_EXCEPT and image_blocked(img):
         add("block", f"画像の配信元が表示できない一覧に当たる（{img.split('/')[2]}）")
     cur = r.get("currency", "")
     if cur and cur != "JPY":

@@ -40,6 +40,19 @@ describe("where to buy", () => {
     expect(whereToBuy(row({ notes: "会場限定。通販なし。" })).key).toBe("venue");
     expect(whereToBuy(row({ acquisition_type: "retail", availability_hint: "unknown" })).key).toBe("unknown");
   });
+  it("reads 'no online sale' in its other spellings (通販無し・ナシ・ありません・予定はない) as venue only, and 事前通販あり as online", () => {
+    for (const n of ["会場限定。通販無し。", "通販ナシ", "通販はありません。", "通販の予定はない。", "オンライン販売は行いません。", "通販は無い"]) expect(whereToBuy(row({ notes: n })).key, n).toBe("venue");
+    expect(whereToBuy(row({ notes: "会場と事前通販あり。" })).key).toBe("online");
+  });
+  it("a paid goods-included ticket's extra (acquisition_type=bonus) is a ticket bundle, not a free admission bonus", () => {
+    expect(whereToBuy(row({ acquisition_type: "bonus", name_ja: "KH展 グッズ付き入場券特典 キャラクターミニカード", notes: "「グッズ付き入場券」の特典。単品販売は無い。" })).key).toBe("ticket");
+    expect(whereToBuy(row({ acquisition_type: "bonus", name_ja: "来場者特典 ステッカー", notes: "来場者全員に無料配布" })).key).toBe("bonus");
+    const catalog = JSON.parse(readFileSync("src/data/catalog.json", "utf8"));
+    for (const id of ["kh-25th-exhibition-ticket-bonus-card", "kh-25th-exhibition-ticket-bonus-minicards", "kh-25th-exhibition-ticket-bonus-folder"]) {
+      const s = catalog.find((x: { sku_id: string }) => x.sku_id === id);
+      if (s) expect(whereToBuy(s).key, id).toBe("ticket");
+    }
+  });
 });
 
 describe("the page", () => {
