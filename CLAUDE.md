@@ -87,6 +87,11 @@ ip-config/<ip>/  作品ごとの設定（文言の差分・季節企画・BGM・
 - その品は、作品のページ・まとめのページ・サイトマップ・ファーストビュー・discover から外れ、ブランドのページの「Other items」にだけ出る。商品ページの URL と explain_product・resolve_listing の個別の照会はそのまま。詳しくは docs/SPEC.md §2.17。
 - validate が、sku_id が catalog.csv にあること・scope の値・重複を点検する。
 
+### notes と作業の記録（`data/notes_history.csv`、2026-12-03〜）
+- catalog.csv・product_lines.csv の `notes` には、**利用者に見せてよい文だけ**を書く（MCP の explain_product がそのまま返す）。
+- 作業の記録（いつ・どのセッションが・何を直したか、出典の確認メモ、画像URL、「第N便で発見」など）は `data/notes_history.csv`（key, file, date, label, text）に1行ずつ書く。notes に「[YYYY-MM-DD …]」で足さない。無人マージ・データマージが取り込むときに分ける（発掘側の CSV の書き方は変えない）。
+- validate が notes の作業の記録らしい言い回しを知らせる（今は警告。切り替えは `scripts/validate-data.mjs` の `NOTES_WORK_LOG_LEVEL`）。詳しくは docs/SPEC.md §2.18。
+
 ## 各Stepの終わり方
 - そのStepで作った・変えたファイルを箇条書きで示し、次にユーザーが自分でやること（あれば）を1〜3行で書く。
 - `git add -A && git commit -m "stepN: ..."` を提案する。

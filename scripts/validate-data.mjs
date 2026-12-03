@@ -1,10 +1,10 @@
 // data/*.csv を検証するスクリプト。依存パッケージなしで動く。
 // 実行: node scripts/validate-data.mjs
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCsv as loadCsvShared } from "./lib/csv.mjs";
+import { loadCsv as loadCsvShared, parseCsv } from "./lib/csv.mjs";
 import { loadFxRates, deriveMsrpJpy, currencyOf } from "./lib/fx.mjs";
 import { IP_COVERAGES, IP_STATUSES, loadIpConfig, loadIps } from "./lib/ips.mjs";
 import { validateIpConfig } from "./lib/ip-pages.mjs";
@@ -59,7 +59,21 @@ const SCHEMAS = {
   "ips.csv": ["ip", "path", "status", "coverage", "sort", "name_en", "name_ja", "alt_en", "alt_ja", "aliases", "tagline_en", "tagline_ja", "rights_holders_en", "rights_holders_ja", "accent", "launched", "images", "banner", "path_aliases"],
   // 掲載の範囲（2026-11-30〜）。scope=brand_only の品は作品のページに出さず、ブランドのページにだけ出す（scripts/lib/listing-scope.mjs）。
   "listing_scope.csv": ["sku_id", "scope", "reason", "date"],
+  // notes の作業の記録（2026-12-03〜）。catalog.csv・product_lines.csv の notes には利用者に見せてよい文だけを書き、
+  // 作業の記録（いつ・どのセッションが・何を直したか、出典の確認メモ、画像URL）はこちらに書く。Web版・MCP には出さない。
+  "notes_history.csv": ["key", "file", "date", "label", "text"],
 };
+
+// notes に作業の記録が混ざっていたら知らせる（2026-12-03〜）。"warning" は警告（無人マージを止めない）、"error" にするとエラー。
+// 日付で自動には切り替えない（切り替えるときは、この1行を書き換える）。
+const NOTES_WORK_LOG_LEVEL = "warning";
+const NOTES_WORK_LOG_PATTERNS = [
+  [/\[\d{4}-\d{2}-\d{2}/, "[YYYY-MM-DD"],
+  [/第\d+便/, "第N便"],
+  [/画像[:：]/, "画像:"],
+  [/セッションで判断/, "セッションで判断"],
+  [/推測値/, "推測値"],
+];
 
 // 列の値がSPEC.mdで定義された選択肢のいずれかであることを確認する。
 const ENUMS = {
@@ -103,6 +117,9 @@ const ENUMS = {
   },
   "listing_scope.csv": {
     scope: ["brand_only"],
+  },
+  "notes_history.csv": {
+    file: ["catalog", "product_lines"],
   },
   "ip_terms.csv": {
     term_type: ["character", "faction", "world", "item", "keyblade", "song", "event", "other"],
@@ -367,6 +384,47 @@ function main() {
         );
       });
       errorCount += orphans.length;
+      console.log("");
+    }
+  }
+
+  // notes に作業の記録が混ざっていないか（2026-12-03〜。NOTES_WORK_LOG_LEVEL で警告／エラーを切り替える）
+  for (const [filename, keyCol] of [["catalog.csv", "sku_id"], ["product_lines.csv", "line_id"]]) {
+    if (!loaded[filename]) continue;
+    const hits = new Map();
+    for (const rec of loaded[filename].records) {
+      for (const [re, label] of NOTES_WORK_LOG_PATTERNS) {
+        if (re.test(rec.notes || "")) {
+          if (!hits.has(label)) hits.set(label, []);
+          hits.get(label).push(rec[keyCol]);
+        }
+      }
+    }
+    const rows = new Set([...hits.values()].flat());
+    if (rows.size > 0) {
+      const mark = NOTES_WORK_LOG_LEVEL === "error" ? "✗" : "!";
+      console.log(`## ${filename} の notes に作業の記録らしい言い回し（記録は data/notes_history.csv へ）`);
+      for (const [label, keys] of hits) console.log(`  ${mark} 「${label}」: ${keys.length}行（例: ${keys.slice(0, 3).join(", ")}）`);
+      if (NOTES_WORK_LOG_LEVEL === "error") errorCount += rows.size;
+      else warningCount += rows.size;
+      console.log("");
+    }
+  }
+
+  // notes_history.csv：key が catalog.csv・product_lines.csv にあること、各行の列数（2026-12-03〜）
+  if (loaded["notes_history.csv"]) {
+    const keys = {
+      catalog: new Set((loaded["catalog.csv"]?.records ?? []).map((r) => r.sku_id)),
+      product_lines: new Set((loaded["product_lines.csv"]?.records ?? []).map((r) => r.line_id)),
+    };
+    const orphans = loaded["notes_history.csv"].records.filter((r) => keys[r.file] && !keys[r.file].has(r.key));
+    const raw = parseCsv(readFileSync(join(DATA_DIR, "notes_history.csv"), "utf8"));
+    const badWidth = raw.slice(1).map((r, i) => [i + 2, r.length]).filter(([, n]) => n !== raw[0].length);
+    if (orphans.length > 0 || badWidth.length > 0) {
+      console.log("## notes_history.csv と catalog.csv・product_lines.csv の対応");
+      if (orphans.length > 0) console.log(`  ✗ catalog.csv・product_lines.csv に無い key があります: ${orphans.slice(0, 10).map((r) => `${r.file}:${r.key}`).join(", ")}${orphans.length > 10 ? ` ほか${orphans.length - 10}件` : ""}`);
+      if (badWidth.length > 0) console.log(`  ✗ 列の数が見出しと違う行があります（行番号:列数）: ${badWidth.slice(0, 10).map(([l, n]) => `${l}:${n}`).join(", ")}`);
+      errorCount += orphans.length + badWidth.length;
       console.log("");
     }
   }
