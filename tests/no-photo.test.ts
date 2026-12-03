@@ -67,7 +67,7 @@ describe("the playful no-photo placeholder", () => {
     expect(small).not.toContain("np-note");
     const full = noPhotoHtml("x-1", "en", { full: true, sourceUrl: "https://example.com/p" });
     expect(full).toContain('<p class="np-note">');
-    expect(full).toContain('<a class="np-src" href="https://example.com/p" target="_blank" rel="noopener nofollow">See the source ›</a>');
+    expect(full).toContain('<a class="np-src" href="https://example.com/p" target="_blank" rel="noopener nofollow" data-out="source">See the source ›</a>');
     expect(noPhotoHtml("x-1", "en", { full: true, sourceUrl: "javascript:alert(1)" })).not.toContain("np-src");
   });
 

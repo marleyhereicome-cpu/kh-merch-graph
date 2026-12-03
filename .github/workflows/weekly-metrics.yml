@@ -12,6 +12,10 @@ on:
         description: "true なら直近7日と直近30日を書く（初回の基準）"
         type: boolean
         default: false
+      hours:
+        description: "数字を入れると直近N時間だけを数える（例: 48。投稿の効果を見る手動の集計）。空なら週次と同じ"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,8 +38,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
           BASELINE: ${{ inputs.baseline }}
+          HOURS: ${{ inputs.hours }}
         run: |
-          if [ "$BASELINE" = "true" ]; then
+          if [ -n "$HOURS" ]; then
+            case "$HOURS" in (*[!0-9]*) echo "hours は数字だけにしてください: $HOURS"; exit 1;; esac
+            node scripts/weekly-metrics.mjs --hours "$HOURS" --post
+          elif [ "$BASELINE" = "true" ]; then
             node scripts/weekly-metrics.mjs --days 7 --days 30 --baseline --post
           else
             node scripts/weekly-metrics.mjs --days 7 --post
