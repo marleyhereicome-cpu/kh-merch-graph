@@ -3542,3 +3542,32 @@ marushin-db-charajan-sukajan-piccolo,catalog,2026-12-03,catalog_additions_dragon
 marushin-db-charajan-sukajan-piccolo,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
 monkastudios-db-goku-family,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
 monkastudios-db-gohan-vs-buu,product_lines,2026-12-03,無人マージ,catalog_additions_dragon-ball_pmfix_db-batch03_2026-12-02 で作成
+kh-25th-exhibition-metallic-poster,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-metallic-poster,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-clearfile,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-clearfile,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-postcard-set,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-postcard-set,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,1セット購入でポストカード3枚（ランダムではない、セット内容固定とみられるが未確証）。
+kh-25th-exhibition-postcard-set,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-acrylic-stand,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-acrylic-stand,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,公式サイトに本商品の画像が13点（img_goods_4-01〜13）掲載されており、キャラクター違いで13種ある可能性が高いが、選択購入かランダムかは公式サイトの文面からは確認できなかった（判断待ちキューに追記）。design_count=13は推定。
+kh-25th-exhibition-acrylic-stand,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-canbadge-random,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,ランダム方式は記事（saiganak.com）に明記。元の notes は「通販無し」。
+kh-25th-exhibition-canbadge-random,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-acrylic-charm-random,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,ランダム方式は記事（saiganak.com）に明記。元の notes は「通販無し」。
+kh-25th-exhibition-acrylic-charm-random,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-shopping-bag,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-shopping-bag,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-phonestrap-set,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-phonestrap-set,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-cap,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,事前通販の記載なし（公式サイト）。元の notes は「通販無し」。typical_channelsに当てはまる既存の値が無いため空欄（channels.csvに「展覧会会場限定」の値を足すか判断待ち）。
+kh-25th-exhibition-cap,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-ticket-bonus-card,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,msrp_jpyは特典単体の価格が無いため空欄、price_basis=noneとした。
+kh-25th-exhibition-ticket-bonus-card,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-ticket-bonus-minicards,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,msrp_jpyは特典単体の価格が無いため空欄、price_basis=noneとした。
+kh-25th-exhibition-ticket-bonus-minicards,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,全12種セットで付属（ランダムではない、記事の書き方から全種配布と判断。未確証）。
+kh-25th-exhibition-ticket-bonus-minicards,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-ticket-bonus-folder,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,msrp_jpyは特典単体の価格が無いため空欄、price_basis=noneとした。
+kh-25th-exhibition-ticket-bonus-folder,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
+kh-25th-exhibition-admission-bonus-sticker-wave1,catalog,2026-12-03,catalog_additions_kingdomhearts_batch37_2026-12-03,第1弾のみ発表済み、第2弾2/25〜3/16・第3弾3/17〜4/4の内容は2026-12-03時点で未発表（発掘時点）。msrp_jpyは無料配布のため空欄、price_basis=none。
+kh-25th-exhibition-admission-bonus-sticker-wave1,product_lines,2026-12-03,無人マージ,catalog_additions_kingdomhearts_batch37_2026-12-03 で作成
