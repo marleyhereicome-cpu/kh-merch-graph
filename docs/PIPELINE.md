@@ -185,4 +185,9 @@ Claude は「承認の指示」がない限り `verified=true` を付けませ�
   - MCP の呼び出し元：外部／内部（接続先 `https://mcp.merchgraph.app/mcp?src=internal` からの呼び出し）／巡回（mcpbeat など監視・登録サイト）／Web版の画面から
   - 内部用の接続先からの呼び出しが1件も無い間は、内部と外部を合算して「区別なし」と書く。
 - 手動で動かす：Actions → 「Weekly metrics」→「Run workflow」。`baseline` に印を付けると直近7日と直近30日を書く（初回の基準）。
-- 最新のコメントを読む：`gh issue view "Weekly metrics" --repo marleyhereicome-cpu/kh-merch-graph --comments`（番号でも可）
+- Issue は #162（https://github.com/marleyhereicome-cpu/kh-merch-graph/issues/162）。
+- 最新のコメントを読む（REST だけを使うので、Claude のセッションからも動く）：
+  ```
+  ID=$(gh api --paginate "repos/marleyhereicome-cpu/kh-merch-graph/issues/162/comments?per_page=100" --jq '.[].id' | tail -1)
+  gh api repos/marleyhereicome-cpu/kh-merch-graph/issues/comments/$ID --jq .body
+  ```
