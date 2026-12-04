@@ -957,18 +957,9 @@ function fxText(yen, rates) {
   const parts = ["USD", "EUR", "GBP"].map((c) => (rates[c] ? money(Math.round((yen / rates[c]) * 100) / 100, c) : "")).filter(Boolean);
   return parts.length ? `about ${parts.join(" · ")}` : "";
 }
-// 日本のフリマで探すときの言葉（2026-12-03〜）。商品名の頭の展覧会の正式名・「ランダム」「キービジュアル」・括弧書き（全12種など）を外し、
-// 「キングダムハーツ 展覧会」を前に付ける（出品のタイトルに正式名をそのまま書く人は少ないため）
+// 日本のフリマで探すときの言葉：その品の正確な日本語の商品名（name_ja）そのまま（2026-12-04、PM 依頼で短縮をやめた）
 export function resaleQuery(s) {
-  const core = String(s.name_ja || s.name_en || "")
-    .replace(/「[^」]*」/g, " ")
-    .replace(/KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION/gi, " ")
-    .replace(/グッズ付き入場券特典|来場者特典(?:\s*第\d+弾)?|入場特典(?:\s*第\d+弾)?/g, " ")
-    .replace(/[（(][^）)]*[）)]/g, " ")
-    .replace(/ランダム|キービジュアル/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return `キングダムハーツ 展覧会 ${core}`.trim();
+  return String(s.name_ja || s.name_en || "").replace(/\s+/g, " ").trim();
 }
 // メルカリの検索（カタログページの CHANNELS.mercari と同じ形）
 export const mercariSearchUrl = (s) => `https://jp.mercari.com/search?keyword=${encodeURIComponent(resaleQuery(s))}`;
@@ -1014,6 +1005,7 @@ export function renderEventPage(e, series, items, images, rates) {
   const sampleTitle = sample ? `${sample.name_ja} 新品未開封` : "KH 25周年展 グッズ 新品未開封";
   const list = sorted.length
     ? `<div class="ev-legend">${legend}</div>
+    <p class="note resale-note"><b>Check resale prices:</b> Resale listings usually appear after the exhibition opens on ${esc(new Date(`${e.start}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }))}; until then the search may show nothing.</p>
     <ul class="grid" style="list-style:none;margin:0;padding:0">${sorted.map((s) => eventCard(s, series, images, rates)).join("")}</ul>
     <p class="note">Prices are the official release prices (tax included) as announced; dollar, euro and pound figures are rough conversions at a fixed rate, not what a shop or proxy will charge. Pictures stay with their credited source.</p>`
     : `<div class="empty">The goods line-up was announced on 3 Dec 2026 and we are adding the items now. Until then, see the goods on the <a href="${esc(e.links[0]?.url || "")}" target="_blank" rel="noopener" data-out="source">official exhibition site ↗</a>.</div>`;
