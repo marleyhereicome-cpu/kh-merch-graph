@@ -19,16 +19,77 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, joinList, loadIpConfig, loadIps, publicIps } from "./lib/ips.mjs";
 import { ORIGIN, renderIpPage, validateIpConfig } from "./lib/ip-pages.mjs";
-import { eventLinks, eventPath, loadEvents } from "./lib/events.mjs";
+import { eventItems, eventLinks, eventPath, loadEvents } from "./lib/events.mjs";
+import { imageCredit } from "./build-item-pages.mjs";
 import { loadCatalogRows, seriesLinksHtml, staticItemsHtml, staticMetaText, staticSeriesHtml } from "./lib/static-content.mjs";
 
-// 催しのグッズのまとめページ（ip-config/<ip>/events.json）へのリンク（2026-12-03〜）。作品ページは1行、トップは作品ごとに1行
+// 催しのグッズのまとめページ（ip-config/<ip>/events.json）への「お知らせのカード」（2026-12-04〜。前は1行の文字だった）。
+// トップは作品一覧の上に横いっぱいの1枚、作品ページは検索欄の下に小さい版。link_until を過ぎたら出さない。
+// 写真は events.json の banner_skus（展覧会のグッズ。公式ロゴ・キービジュアルそのものは選ばない）を images.json から1〜3枚。切り抜かず、出典を表示。
+// リンクには ?ref=（home-banner／<作品>-banner）を付け、流入の印として数える（web-worker/refs.ts）。
 const escHtml = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const fmtMonth = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-export function eventLinkHtml(x, e, cls) {
-  const when = `${fmtMonth(e.start)} – ${fmtMonth(e.end)}`;
-  return `    <p class="${cls}" style="font-size:14px;margin:12px 0 0"><a href="${escHtml(eventPath(x, e))}"><b>${escHtml(e.short_en)}</b> (${escHtml(e.city_en)}, ${escHtml(when)}): every announced goods item, its price and where to buy it ›</a></p>\n`;
+const fmtDay = (d, year) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+export const eventDates = (e) => (e.start.slice(0, 4) === e.end.slice(0, 4) ? `${fmtDay(e.start)} – ${fmtDay(e.end, true)}` : `${fmtDay(e.start, true)} – ${fmtDay(e.end, true)}`);
+export const EVENT_BANNER_CSS = `<style>
+  .ev-banner { position: relative; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 0; background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 0 0 18px; color: var(--ink); }
+  .ev-banner::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--gold); }
+  .evb-pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; background: var(--line); padding-top: 6px; min-height: 150px; }
+  .evb-pics figure { margin: 0; background: #FFFFFF; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .evb-pics img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; padding: 8px; display: block; }
+  .evb-body { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .evb-kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy); margin: 0; }
+  .evb-title { font-family: 'Shippori Mincho', Georgia, serif; font-size: 23px; font-weight: 700; line-height: 1.3; margin: 0; }
+  .evb-desc { font-size: 14px; line-height: 1.65; color: var(--ink-soft); margin: 0; }
+  .evb-btn { align-self: flex-start; display: inline-block; margin-top: 4px; background: var(--navy); color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; border-radius: 999px; padding: 9px 18px; }
+  .evb-btn:hover, .evb-btn:focus-visible { background: var(--ink); color: #FFFFFF; }
+  .evb-credit { font-size: 10.5px; color: var(--muted); margin: 2px 0 0; line-height: 1.5; }
+  .evb-credit a { color: inherit; }
+  .ev-banner.compact { grid-template-columns: minmax(0, 150px) minmax(0, 1fr); margin: 16px 0 0; border-radius: 14px; }
+  .ev-banner.compact .evb-pics { min-height: 96px; }
+  .ev-banner.compact .evb-body { padding: 14px 16px 12px; gap: 5px; }
+  .ev-banner.compact .evb-title { font-size: 17px; }
+  .ev-banner.compact .evb-desc { font-size: 13px; }
+  .ev-banner.compact .evb-btn { font-size: 13px; padding: 7px 14px; }
+  @media (max-width: 720px) {
+    .ev-banner, .ev-banner.compact { grid-template-columns: 1fr; }
+    .evb-pics { height: 120px; min-height: 0; }
+    .ev-banner.compact .evb-pics { height: 88px; min-height: 0; }
+    .evb-body { padding: 16px 16px 14px; }
+    .evb-title { font-size: 20px; }
+  }
+</style>
+`;
+function readImages(x, root) {
+  if (!x.images) return {};
+  const f = join(root, "web", x.images.replace(/^\//, ""));
+  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
 }
+export function eventBannerHtml(x, e, { root = ROOT, catalogRows = [], compact = false, ref = "home-banner" } = {}) {
+  const images = readImages(x, root);
+  const bySku = new Map(eventItems(e, catalogRows).map((s) => [s.sku_id, s]));
+  const pics = (e.banner_skus ?? [])
+    .filter((sku) => bySku.has(sku) && /^https?:\/\//.test(images[sku] || ""))
+    .slice(0, compact ? 2 : 3)
+    .map((sku) => ({ sku, url: images[sku], name: bySku.get(sku).name_en || bySku.get(sku).name_ja, credit: imageCredit(images[sku], String(bySku.get(sku).source_url || "").split(/\s*\|\s*/)[0]) }));
+  const credits = [...new Map(pics.filter((p) => p.credit).map((p) => [p.credit.name, p.credit])).values()];
+  const href = `${eventPath(x, e)}?ref=${encodeURIComponent(ref)}`;
+  const title = `${e.short_en} — ${e.city_en}, ${eventDates(e)}`;
+  return `    <section class="ev-banner${compact ? " compact" : ""}" aria-label="${escHtml(e.short_en)}">
+      ${pics.length ? `<div class="evb-pics">${pics.map((p) => `<figure><img src="${escHtml(p.url)}" alt="${escHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer"></figure>`).join("")}</div>` : ""}
+      <div class="evb-body">
+        <p class="evb-kicker">Exhibition goods</p>
+        <h2 class="evb-title">${escHtml(title)}</h2>
+        <p class="evb-desc">${escHtml(e.banner_en || "")}</p>
+        <a class="evb-btn" href="${escHtml(href)}">See the exhibition goods →</a>
+        ${credits.length ? `<p class="evb-credit">Photos: ${credits.map((c) => `<a href="${escHtml(c.href)}" rel="noopener nofollow">${escHtml(c.name)}</a>`).join(" · ")}</p>` : ""}
+      </div>
+    </section>
+`;
+}
+const bannersFor = (x, root, catalogRows, opts) => {
+  const evs = eventLinks(loadEvents(x.ip, root));
+  return evs.length ? EVENT_BANNER_CSS + evs.map((e) => eventBannerHtml(x, e, { root, catalogRows, ...opts })).join("") : "";
+};
 
 export function llmsTxt(template, ips) {
   const live = ips.filter((x) => x.status === "live");
@@ -65,7 +126,7 @@ export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brand
     const cfg = loadIpConfig(x.ip, root);
     errors.push(...validateIpConfig(x, cfg));
     // JavaScript が動かないとき用の商品の一覧（2026-11-12、F-12）
-    const extra = { static_items: staticItemsHtml(x, catalogRows), event_links: eventLinks(loadEvents(x.ip, root)).map((e) => eventLinkHtml(x, e, "event-link")).join("") };
+    const extra = { static_items: staticItemsHtml(x, catalogRows), event_links: bannersFor(x, root, catalogRows, { compact: true, ref: `${x.path.replace(/\//g, "")}-banner` }) };
     for (const [f, t] of Object.entries(templates)) pages.push({ ip: x.ip, file: join("web", x.path, f), html: renderIpPage(t, x, cfg, { file: `${x.ip}/${f}`, extra }) });
   }
   if (errors.length) throw new Error(errors.join("\n"));
@@ -75,7 +136,7 @@ export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brand
   const hub = renderShared(readFileSync(join(root, "templates", "hub.html"), "utf8"), {
     static_series: staticSeriesHtml(ips, catalogRows),
     static_meta: staticMetaText(ips, catalogRows),
-    static_events: ips.filter((x) => x.status === "live").flatMap((x) => eventLinks(loadEvents(x.ip, root)).map((e) => eventLinkHtml(x, e, "suggest event-link"))).join(""),
+    static_events: ips.filter((x) => x.status === "live").map((x) => bannersFor(x, root, catalogRows, { ref: "home-banner" })).join(""),
   }, "templates/hub.html");
   const notFound = renderShared(readFileSync(join(root, "templates", "404.html"), "utf8"), { series_links: seriesLinksHtml(ips) }, "templates/404.html");
   if (write) {

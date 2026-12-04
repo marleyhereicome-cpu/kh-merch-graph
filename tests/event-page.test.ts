@@ -100,8 +100,16 @@ describe("build", () => {
   it("links to it once from the KH page and once from the top page", () => {
     const r = buildIpPages({ write: false });
     const kh = r.pages.find((p: { ip: string; file: string }) => p.ip === "kingdom-hearts" && p.file.endsWith("index.html")).html;
-    expect(kh.match(/href="\/kingdomhearts\/exhibition-2027"/g)).toHaveLength(1);
-    expect(r.hub.match(/href="\/kingdomhearts\/exhibition-2027"/g)).toHaveLength(1);
+    // 2026-12-04〜：1行の文字ではなく「お知らせのカード」。リンクには流入の印（?ref=）を付ける
+    expect(kh.match(/href="\/kingdomhearts\/exhibition-2027\?ref=kingdomhearts-banner"/g)).toHaveLength(1);
+    expect(r.hub.match(/href="\/kingdomhearts\/exhibition-2027\?ref=home-banner"/g)).toHaveLength(1);
+    expect(kh).toContain('class="ev-banner compact"');
+    expect(r.hub).toContain('<h2 class="evb-title">KH 25th Anniversary Exhibition — Tokyo, Feb 5 – Apr 4, 2027</h2>');
+    expect(r.hub).toContain("Venue-only goods, ticket holders only. Every announced item with its release price, in English.");
+    expect(r.hub).toContain("See the exhibition goods →");
+    // 写真は切り抜かない（contain）、出典を表示
+    expect(r.hub).toMatch(/\.evb-pics img \{[^}]*object-fit: contain/);
+    expect(r.hub).toMatch(/class="evb-credit">Photos: <a /);
     const op = r.pages.find((p: { ip: string; file: string }) => p.ip === "one-piece" && p.file.endsWith("index.html")).html;
     expect(op).not.toContain("exhibition-2027");
     expect(eventLinks([ev], "2027-06-01")).toHaveLength(0);

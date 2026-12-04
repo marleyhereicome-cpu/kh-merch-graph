@@ -22,6 +22,8 @@
         { "label": "Official X account @KH25th_EX", "url": "https://x.com/KH25th_EX", "kind": "source" }
       ],
       "link_until": "2027-05-31",
+      "banner_en": "Venue-only goods, ticket holders only. Every announced item with its release price, in English.",
+      "banner_skus": ["kh-25th-exhibition-acrylic-stand", "kh-25th-exhibition-cap", "kh-25th-exhibition-phonestrap-set"],
       "match": {
         "line_prefixes": ["kh-25th-exhibition", "kh25th-exhibition", "kh-25th-anniversary-exhibition"],
         "source_contains": ["kh25th-exhibition"],

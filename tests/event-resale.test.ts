@@ -10,18 +10,20 @@ import { recordClick } from "../web-worker/clicks.js";
 
 const [ev] = loadEvents("kingdom-hearts", process.cwd());
 const series = { ip: "kingdom-hearts", path: "/kingdomhearts/", name: "Kingdom Hearts", rights: "Square Enix, Disney", packageCredit: "x", coverage: "full" };
-const row = (o: Record<string, string>) => ({ ip: "kingdom-hearts", price_basis: "msrp", acquisition_type: "event", availability_hint: "event_only", currency: "JPY", notes: "会場の公式ショップのみ、通販なし。", source_url: "https://www.sonymusicsolutions.co.jp/kh25th-exhibition", ...o });
+const row = (o: Record<string, string>): Record<string, string> => ({ ip: "kingdom-hearts", price_basis: "msrp", acquisition_type: "event", availability_hint: "event_only", currency: "JPY", notes: "会場の公式ショップのみ、通販なし。", source_url: "https://www.sonymusicsolutions.co.jp/kh25th-exhibition", ...o });
 const badge = row({ sku_id: "kh-25th-exhibition-canbadge-random", name_ja: "「KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION」 ランダムキービジュアル缶バッジ(全12種)", name_en: "Random Key Visual Can Badge", msrp_jpy: "600" });
 const ticket = row({ sku_id: "kh-25th-exhibition-ticket-bonus-card", acquisition_type: "bonus", name_ja: "KINGDOM HEARTS 25th ANNIVERSARY EXHIBITION グッズ付き入場券特典 キービジュアルチケット風カード（野村哲也ディレクター複製サイン入り）", name_en: "Goods-Included Ticket Bonus: Card" });
 const bonus = row({ sku_id: "kh-25th-exhibition-admission-bonus-sticker-wave1", acquisition_type: "bonus", name_ja: "来場者特典 第1弾 ランダムキービジュアルステッカー(全12種)", name_en: "Visitor Bonus Sticker" });
 const html = renderEventPage(ev, series, [badge, ticket, bonus], {}, { USD: 158.5, EUR: 176.9, GBP: 209.4 });
 
 describe("resale search", () => {
-  it("searches Mercari with a short Japanese name a seller would type", () => {
-    expect(resaleQuery(badge)).toBe("キングダムハーツ 展覧会 缶バッジ");
-    expect(resaleQuery(ticket)).toBe("キングダムハーツ 展覧会 チケット風カード");
-    expect(resaleQuery(bonus)).toBe("キングダムハーツ 展覧会 ステッカー");
-    expect(mercariSearchUrl(badge)).toBe(`https://jp.mercari.com/search?keyword=${encodeURIComponent("キングダムハーツ 展覧会 缶バッジ")}`);
+  it("searches Mercari with the item's exact Japanese name (2026-12-04)", () => {
+    expect(resaleQuery(badge)).toBe(badge.name_ja);
+    expect(resaleQuery(ticket)).toBe(ticket.name_ja);
+    expect(mercariSearchUrl(badge)).toBe(`https://jp.mercari.com/search?keyword=${encodeURIComponent(badge.name_ja)}`);
+  });
+  it("says resale listings usually appear after opening day", () => {
+    expect(html).toContain("Resale listings usually appear after the exhibition opens on Feb 5, 2027; until then the search may show nothing.");
   });
 });
 
