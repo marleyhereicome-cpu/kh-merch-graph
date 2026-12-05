@@ -78,6 +78,9 @@ if (location.hash.startsWith('#item=')) location.replace('/kingdomhearts/' + loc
 
   /* series */
   .section { padding: 34px 0 8px; scroll-margin-top: 70px; }
+  .event-cards { padding-top: 26px; }
+  .event-cards:empty, .event-cards:not(:has(.ev-banner)) { display: none; }
+  .event-cards .ev-banner { margin: 0; }
   .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .section-head h2 { font-size: 26px; font-weight: 700; }
   .section-head .meta { font-size: 13px; color: var(--muted); }
@@ -183,6 +186,10 @@ if (location.hash.startsWith('#item=')) location.replace('/kingdomhearts/' + loc
 
   <div class="greeting" id="greeting" hidden></div>
 
+  <!-- 催し（KH 25周年展など）のお知らせのカード。作品ではないので「Pick a series」の上に置く（2026-12-05） -->
+  <div class="event-cards">
+{{static_events}}  </div>
+
   <section class="section" id="series" aria-labelledby="seriesTitle">
     <div class="section-head">
       <h2 id="seriesTitle" data-i18n="seriesTitle">Pick a series</h2>
@@ -191,7 +198,7 @@ if (location.hash.startsWith('#item=')) location.replace('/kingdomhearts/' + loc
     <div class="series-search" id="seriesSearchWrap">
       <input id="seriesSearch" type="search" autocomplete="off" data-i18n-placeholder="searchPh" placeholder="Find a series" aria-label="Find a series" />
     </div>
-{{static_events}}    <div class="series-grid" id="seriesGrid">{{static_series}}</div>
+    <div class="series-grid" id="seriesGrid">{{static_series}}</div>
     <p class="suggest brands-link" data-i18n-html="brandsLink">Looking for fan-made merch? See the <a href="/brands">fan-made brands</a>: independent brands that design their own items.</p>
     <p class="suggest" data-i18n-html="suggest">Is there a series we should add next? <a href="/contact?topic=series">Tell us</a>.</p>
   </section>

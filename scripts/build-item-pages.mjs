@@ -596,7 +596,7 @@ function itemListLi(s, series, lines) {
   return `<li><a href="${esc(itemPathIn(series, s.sku_id))}">${esc(nameOf(s))}</a>${meta.length ? ` <span class="meta">· ${esc(meta.join(" · "))}</span>` : ""}</li>`;
 }
 
-function pageShell({ series, title, description, url, ld, crumbs, body }) {
+function pageShell({ series, title, description, url, ld, crumbs, body, og = null }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -607,10 +607,19 @@ function pageShell({ series, title, description, url, ld, crumbs, body }) {
 <link rel="canonical" href="${esc(url)}" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Merchgraph" />
-<meta property="og:title" content="${esc(title)}" />
-<meta property="og:description" content="${esc(description)}" />
+<meta property="og:title" content="${esc(og?.title || title)}" />
+<meta property="og:description" content="${esc(og?.description || description)}" />
 <meta property="og:url" content="${esc(url)}" />
-<meta name="twitter:card" content="summary" />
+${og?.image
+    ? `<meta property="og:image" content="${esc(og.image)}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="${esc(og.alt || og.title || title)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${esc(og.title || title)}" />
+<meta name="twitter:description" content="${esc(og.description || description)}" />
+<meta name="twitter:image" content="${esc(og.image)}" />`
+    : `<meta name="twitter:card" content="summary" />`}
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -1051,7 +1060,11 @@ export function renderEventPage(e, series, items, images, rates) {
     <p>Add Merchgraph as a remote MCP server (in Claude: a custom connector) with this URL: <code>${esc(MCP_URL)}</code></p>
     <p class="note">It answers with the matching catalog item, its original price and links to the sources. The answer is a guide, not a verdict on whether a listing is genuine.</p>
   </section>`;
-  return pageShell({ series, title, description, url, ld, body, crumbs: [["Merchgraph", "/"], [series.name, series.path], [`${e.short_en} goods`, ""]] }).replace("<main>", '<main class="event">').replace("</body>", `${outboundClickScript(series.ip)}\n</body>`);
+  // SNS で共有したときのカード（2026-12-05〜）。画像はサイト自前の文字だけの絵（web/og/、元は scripts/og/*.html）。公式の画像は使わない
+  const og = e.og_image
+    ? { image: `${ORIGIN}${e.og_image}`, title: e.og_title_en || title, description: e.og_description_en || description, alt: `${e.short_en} goods: prices and where to buy, in English (unofficial fan guide)` }
+    : null;
+  return pageShell({ series, title, description, url, ld, body, og, crumbs: [["Merchgraph", "/"], [series.name, series.path], [`${e.short_en} goods`, ""]] }).replace("<main>", '<main class="event">').replace("</body>", `${outboundClickScript(series.ip)}\n</body>`);
 }
 
 // ---- 実行 ----
