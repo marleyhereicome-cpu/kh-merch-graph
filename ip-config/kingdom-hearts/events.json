@@ -22,6 +22,9 @@
         { "label": "Official X account @KH25th_EX", "url": "https://x.com/KH25th_EX", "kind": "source" }
       ],
       "link_until": "2027-05-31",
+      "og_image": "/og/kh-exhibition-2027.png",
+      "og_title_en": "KH 25th Anniversary Exhibition goods: every item, price and where to buy",
+      "og_description_en": "Tokyo, Feb 5 – Apr 4, 2027. Every announced goods item in English with its release price in yen (≈ US$), what's venue-only or a ticket bundle, and how to check resale from abroad. Unofficial fan guide.",
       "banner_en": "Venue-only goods, ticket holders only. Every announced item with its release price, in English.",
       "banner_skus": ["kh-25th-exhibition-acrylic-stand", "kh-25th-exhibition-cap", "kh-25th-exhibition-phonestrap-set"],
       "match": {

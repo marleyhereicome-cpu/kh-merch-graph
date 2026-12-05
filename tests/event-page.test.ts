@@ -91,6 +91,31 @@ describe("the page", () => {
   });
 });
 
+describe("sharing on social media (2026-12-05)", () => {
+  it("the exhibition page has a large share image made by the site, with its own title and description", () => {
+    const html = renderEventPage(ev, series, [], {}, {});
+    expect(html).toContain('<meta property="og:image" content="https://merchgraph.app/og/kh-exhibition-2027.png" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(html).toContain('<meta property="og:image:width" content="1200" />');
+    expect(html).toMatch(/<meta property="og:title" content="KH 25th Anniversary Exhibition goods: every item, price and where to buy" \/>/);
+    // 画像は web/og/ に置いたサイト自前のもの（1200×630 の PNG）
+    const png = readFileSync("web/og/kh-exhibition-2027.png");
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  });
+});
+
+describe("top page order (2026-12-05)", () => {
+  it("puts the exhibition card above 'Pick a series', not inside the series list", () => {
+    const hub = buildIpPages({ write: false }).hub as string;
+    const card = hub.indexOf('<section class="ev-banner"');
+    expect(card).toBeGreaterThan(0);
+    expect(card).toBeLessThan(hub.indexOf('id="seriesTitle"'));
+    expect(hub.indexOf('class="event-cards"')).toBeLessThan(hub.indexOf('<section class="section" id="series"'));
+  });
+});
+
 describe("build", () => {
   it("writes /kingdomhearts/exhibition-2027 and puts it in the sitemap", () => {
     const r = buildItemPages({ write: false });
