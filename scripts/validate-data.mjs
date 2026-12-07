@@ -116,7 +116,7 @@ const ENUMS = {
     reason: ["cosplay", "bundle", "reserved_listing", "non_kh", "unofficial"],
   },
   "listing_scope.csv": {
-    scope: ["brand_only"],
+    scope: ["brand_only", "withdrawn"],
   },
   "notes_history.csv": {
     file: ["catalog", "product_lines"],

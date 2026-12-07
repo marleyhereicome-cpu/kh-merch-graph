@@ -51,7 +51,8 @@ describe("MCP wording for fan-made items", () => {
   });
 
   it("every fan-made row gets the fan-made acquisition note; the type value is unchanged", () => {
-    expect(fan.length).toBeGreaterThan(100);
+    // 2026-12-07：Sugoi Collection の115行を取り下げたので、ファンメイドの行は58行になった
+    expect(fan.length).toBeGreaterThan(50);
     for (const s of fan) {
       const a = buildAcquisitionInfo(s, catalog)!;
       expect(a.type).toBe(s.acquisition_type);

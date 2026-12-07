@@ -21,6 +21,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCsv } from "./lib/csv.mjs";
+import { withdrawnSet } from "./lib/listing-scope.mjs";
 
 function splitSourceUrls(value) {
   return String(value || "").split(" ; ").map((u) => u.trim()).filter(Boolean);
@@ -124,10 +125,17 @@ export function collectTargets(only) {
       targets.get(url).owners.push(owner);
     }
   };
+  // 取り下げ（withdrawn、2026-12-07〜）の品の出典は点検しない（掲載を外した相手のサイトにアクセスし続けない）。
+  const withdrawn = withdrawnSet();
   for (const r of loadCsv(DATA_DIR, "catalog.csv").records) {
+    if (withdrawn.has(r.sku_id)) continue;
     add(r.source_url, { kind: "catalog", id: r.sku_id, name_ja: r.name_ja, name_en: r.name_en, isbn: r.isbn, catalog_number: r.catalog_number, acquisition_type: r.acquisition_type });
   }
+  const catalogRows = loadCsv(DATA_DIR, "catalog.csv").records;
+  const keptLines = new Set(catalogRows.filter((r) => !withdrawn.has(r.sku_id)).map((r) => r.line_id));
+  const withdrawnLines = new Set(catalogRows.filter((r) => withdrawn.has(r.sku_id) && !keptLines.has(r.line_id)).map((r) => r.line_id));
   for (const r of loadCsv(DATA_DIR, "product_lines.csv").records) {
+    if (withdrawnLines.has(r.line_id)) continue;
     add(r.source_url, { kind: "line", id: r.line_id, name_ja: r.name_ja, name_en: r.name_en });
   }
   return [...targets.values()];

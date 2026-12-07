@@ -1,5 +1,7 @@
 // 「販売終了」（availability_hint=discontinued、2026-11-15、claude/第5回とデータ修正への判断_2026-11-15.md）。
 import { readFileSync } from "node:fs";
+// @ts-expect-error -- JS のスクリプト（型定義なし）
+import { parseCsv } from "../scripts/lib/csv.mjs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error -- JS のビルドスクリプト（型定義なし）
 import { buildItemPages } from "../scripts/build-item-pages.mjs";
@@ -35,8 +37,13 @@ describe("availability_hint = discontinued (販売終了)", () => {
     const logged = new Set(
       readFileSync("data/notes_history.csv", "utf8").split("\n").filter((l) => l.includes("方針変更：在庫は追わない（掲載ルール§4）") && l.split(",")[1] === "catalog").map((l) => l.split(",")[0])
     );
-    const reset = catalog.filter((s) => logged.has(s.sku_id));
+    // この44行は Sugoi Collection の品。2026-12-07 の取り下げで src/data/catalog.json から外れたので、data/catalog.csv で確かめる。
+    const t = parseCsv(readFileSync("data/catalog.csv", "utf8")) as string[][];
+    const csvRows = t.slice(1).map((r) => Object.fromEntries(t[0].map((h, i) => [h, r[i] ?? ""])) as Record<string, string>);
+    expect(csvRows.filter((s) => s.official.trim().toLowerCase() === "false" && s.availability_hint === "discontinued")).toHaveLength(0);
+    const reset = csvRows.filter((s) => logged.has(s.sku_id));
     expect(reset).toHaveLength(44);
+    expect(catalog.some((s) => logged.has(s.sku_id))).toBe(false);
     for (const s of reset) {
       expect(s.sku_id.startsWith("sugoi-kh-")).toBe(true);
       expect(s.availability_hint).toBe("unknown");
