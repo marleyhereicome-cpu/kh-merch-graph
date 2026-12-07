@@ -92,6 +92,11 @@ ip-config/<ip>/  作品ごとの設定（文言の差分・季節企画・BGM・
 - その品は、作品のページ・まとめのページ・サイトマップ・ファーストビュー・discover から外れ、ブランドのページの「Other items」にだけ出る。商品ページの URL と explain_product・resolve_listing の個別の照会はそのまま。詳しくは docs/SPEC.md §2.17。
 - validate が、sku_id が catalog.csv にあること・scope の値・重複を点検する。
 
+### 権利者・ブランドから掲載の取り下げを頼まれたとき（`withdrawn`、2026-12-07〜）
+- 行は消さずに、`data/listing_scope.csv` にその品の `sku_id,withdrawn,<理由>,<日付>` を書く（brand_only の行があれば withdrawn に替える）。build:data が JSON から除くので、Web版と MCP のどこにも出なくなる（商品ページ・ブランドのページは 404）。
+- 画像は `web/<作品>/images.json` から外し、外した URL と取り下げの経緯を `data/notes_history.csv` に1行ずつ残す（再掲載のときに戻せるように）。images.json の件数が減るので、データ消失チェックを通すには PR のコミットに `[allow-data-removal]` が要る（取り下げ依頼による削除だと PR 本文に書く）。
+- 再掲載するときは、listing_scope.csv のその行を消し、images.json に URL を戻す。詳しくは docs/SPEC.md §2.17。
+
 ### notes と作業の記録（`data/notes_history.csv`、2026-12-03〜）
 - catalog.csv・product_lines.csv の `notes` には、**利用者に見せてよい文だけ**を書く（MCP の explain_product がそのまま返す）。
 - 作業の記録（いつ・どのセッションが・何を直したか、出典の確認メモ、画像URL、「第N便で発見」など）は `data/notes_history.csv`（key, file, date, label, text）に1行ずつ書く。notes に「[YYYY-MM-DD …]」で足さない。無人マージ・データマージが取り込むときに分ける（発掘側の CSV の書き方は変えない）。

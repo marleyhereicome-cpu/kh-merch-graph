@@ -29,7 +29,7 @@ async function explain(sku_id: string) {
 
 describe("notes carry no work log", () => {
   it("explain_product's notes have no [20.. records, no 'image: http' and no 'session to decide'", async () => {
-    for (const sku of ["sugoi-kh-anti-form-polo", "kh-artmuseum-tradingcards-2026", "jumpichiban-kny-minicorps-fullgraphicshirt-sanemi", "famima-kh-25th-cupcoffee-tumbler-book-yokan"]) {
+    for (const sku of ["sixon-kh-battle-trophy-pins-set", "kh-artmuseum-tradingcards-2026", "jumpichiban-kny-minicorps-fullgraphicshirt-sanemi", "famima-kh-25th-cupcoffee-tumbler-book-yokan"]) {
       const r = await explain(sku);
       expect(r.notes, sku).not.toMatch(WORK_LOG);
     }
@@ -47,7 +47,9 @@ describe("data/notes_history.csv", () => {
   it("has the agreed columns, and every row has 5 fields with a known key and file", () => {
     expect(rows[0]).toEqual(HISTORY_COLUMNS);
     expect(rows[0]).toEqual(["key", "file", "date", "label", "text"]);
-    const keys = { catalog: new Set(catalog.map((s) => s.sku_id)), product_lines: new Set(productLines.map((l) => l.line_id)) };
+    // key は data/*.csv の行と照らす（取り下げ（withdrawn）の品は src/data/*.json に無いが、行と記録は残す。2026-12-07〜）
+    const col = (file: string) => { const t = parseCsv(readFileSync(file, "utf8")) as string[][]; return new Set(t.slice(1).map((r) => r[t[0].indexOf(file.includes("catalog") ? "sku_id" : "line_id")])); };
+    const keys = { catalog: col("data/catalog.csv"), product_lines: col("data/product_lines.csv") };
     expect(rows.length).toBeGreaterThan(2000);
     for (const r of rows.slice(1)) {
       expect(r).toHaveLength(5);

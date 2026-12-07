@@ -9,7 +9,10 @@ import { fileURLToPath } from "node:url";
 import { loadCsv } from "./csv.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const LISTING_SCOPES = ["brand_only"];
+// withdrawn（2026-12-07〜）：権利者・ブランドからの取り下げ依頼で掲載を外した品。行は catalog.csv に残すが、
+//   build:data が src/data/*.json から除くので、Web版（作品・商品・ブランド・まとめのページ、sitemap、検索）と
+//   MCP（discover・explain_product・resolve_listing）のどこにも出ない。再掲載するときはこのファイルの行を消す。
+export const LISTING_SCOPES = ["brand_only", "withdrawn"];
 export const LISTING_SCOPE_COLUMNS = ["sku_id", "scope", "reason", "date"];
 
 export function loadListingScope(root = ROOT) {
@@ -19,6 +22,11 @@ export function loadListingScope(root = ROOT) {
 /** brand_only の sku_id の集合 */
 export function brandOnlySet(root = ROOT) {
   return new Set(loadListingScope(root).filter((r) => r.scope === "brand_only").map((r) => r.sku_id));
+}
+
+/** 取り下げ（withdrawn）の sku_id の集合 */
+export function withdrawnSet(root = ROOT) {
+  return new Set(loadListingScope(root).filter((r) => r.scope === "withdrawn").map((r) => r.sku_id));
 }
 
 /** 作品のページなどに出す行（brand_only を除く） */

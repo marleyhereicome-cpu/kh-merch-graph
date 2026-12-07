@@ -249,7 +249,7 @@ Web版（merchgraph.app）の Worker が、`from_path` へのアクセスを `to
 | 列 | 内容 |
 |---|---|
 | sku_id | catalog.csv の sku_id（必須。catalog.csv に無いとエラー・重複はエラー） |
-| scope | `brand_only` だけ |
+| scope | `brand_only`（作品のページに出さない）か `withdrawn`（取り下げ。どこにも出さない、2026-12-07〜） |
 | reason | 印を付けた理由（例：ブランドの商品名・説明・URL に作品名もキャラ名も無い） |
 | date | 印を付けた日（YYYY-MM-DD） |
 
@@ -257,6 +257,8 @@ Web版（merchgraph.app）の Worker が、`from_path` へのアクセスを `to
 - **brand_only の品も出す（今までどおり）**：ブランドのページ（`/brands/<名前>` の「Other items」）、商品ページ（URL はそのまま。パンくず・題名はブランドの側にし、作品名を付けない）、explain_product・resolve_listing での個別の照会、sku_id での照会（`#item=<sku_id>`）。
 - ファイルに無い品は今までどおり。行を消せば、元の作品のページに戻る。
 - 印付けはデータマージ専用セッションが行う（コードの変更はいらない）。
+- **withdrawn（取り下げ、2026-12-07〜）**：権利者・ブランドから掲載の取り下げを頼まれた品。行は catalog.csv・product_lines.csv に残し（作業の記録 notes_history.csv の key も残る）、build:data が src/data/*.json から除く（その品だけのラインも除く）。Web版（作品・商品・ブランド・まとめのページ、sitemap、検索、ファーストビュー）と MCP（discover・explain_product・resolve_listing）のどこにも出ない。商品ページの URL は 404 になる。images.json の画像は外し、URL は notes_history.csv に残す。週次のリンク点検（check-urls）も出典にアクセスしない。再掲載するときは、このファイルの行を消し、notes_history.csv の画像 URL を images.json に戻す。
+- 最初の取り下げ：Sugoi Collection の115件（2026-12-07、ブランドからの依頼）。
 
 ### 2.18 `notes_history.csv` — notes の作業の記録（2026-12-03）
 catalog.csv・product_lines.csv の `notes` は **利用者に見せてよい文だけ**（MCP の explain_product がそのまま AI に返す）。作業の記録はこのファイルに書く。Web版・MCP には出さない（build:data で JSON にしない）。
