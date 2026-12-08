@@ -15,6 +15,8 @@
 //   node scripts/weekly-metrics.mjs --days 7 --days 30       # 直近7日と30日（初回の基準）
 //   node scripts/weekly-metrics.mjs --days 7 --post           # Issue「Weekly metrics」にコメントする（gh CLI と GH_TOKEN が要る）
 //   node scripts/weekly-metrics.mjs --hours 48 --post         # 直近48時間（投稿の効果を見る手動の集計。2026-12-03〜）
+//   node scripts/weekly-metrics.mjs --from 2026-12-01 --to 2026-12-31 [--brand six-on-clothing] --post
+//                                                              # ファンブランド別の店へのクリックと閲覧（月1回の報告用。2026-12-07〜）
 //
 // 4. 流入の印（?ref=）別のページ表示（KV の ref:*。web-worker/refs.ts が1時間ごとの合計を記録。2026-12-03〜）
 import { execFileSync } from "node:child_process";
@@ -22,7 +24,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { parseCsv } from "./lib/csv.mjs";
+import { loadCsv, parseCsv } from "./lib/csv.mjs";
+import { fanBrands } from "./build-item-pages.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://api.cloudflare.com/client/v4";
@@ -32,9 +35,9 @@ export const ISSUE_TITLE = "Weekly metrics";
 export const CLICK_KIND_LABELS = { source: "出典", market: "フリマ検索", proxy: "代行", shop: "公式ショップ・小売", brand: "ファンブランドの店" };
 
 // 巡回（死活監視・登録サイトの点検・ボット）のクライアント名。clientLabel（src/lib/usage-log.ts）の名前に当てる
-// 2026-12-03 の初回で見えた名前（kitscout-livecheck・agent-index・mcp-ad-measurement）も入れた。
+// 2026-12-03 の初回で見えた名前（kitscout-livecheck・agent-index・mcp-ad-measurement）、12-07 の agent2tool-verify も入れた。
 // curl・node・python-httpx などの汎用の名前は、人が試している場合もあるので外部に数える。
-export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|livecheck|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|measurement|agent-index|smithery|glama|pulsemcp|mcp-?registry/i;
+export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|livecheck|verify|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|measurement|agent-index|smithery|glama|pulsemcp|mcp-?registry/i;
 
 /** MCP の呼び出しの分け方：internal（内部）／crawler（巡回）／web（Web版の画面から）／external（外部） */
 export function callerGroup(e) {
@@ -54,17 +57,94 @@ export function parseClickKey(name) {
 
 const bump = (o, k, n = 1) => (o[k] = (o[k] ?? 0) + n);
 
-export function summarizeClicks(names, sinceMs) {
-  const out = { total: 0, by_kind: Object.fromEntries(Object.keys(CLICK_KIND_LABELS).map((k) => [k, 0])), by_series: {} };
+export function summarizeClicks(names, sinceMs, untilMs = Infinity) {
+  const out = { total: 0, by_kind: Object.fromEntries(Object.keys(CLICK_KIND_LABELS).map((k) => [k, 0])), by_series: {}, by_brand_domain: {}, by_domain: {} };
   for (const n of names) {
     const c = parseClickKey(n);
-    if (!c || Date.parse(c.at) < sinceMs) continue;
+    const t = c ? Date.parse(c.at) : NaN;
+    if (!c || t < sinceMs || t >= untilMs) continue;
     out.total++;
     bump(out.by_kind, c.k);
     bump(out.by_series, c.ip);
+    bump(out.by_domain, bareHost(c.d));
+    // ファンブランドの店（brand）のクリックは、行き先のホスト名で分ける（2026-12-07〜。ブランドへの送客の報告用）
+    if (c.k === "brand") bump(out.by_brand_domain, bareHost(c.d));
   }
   return out;
 }
+export const bareHost = (h) => String(h || "").toLowerCase().replace(/^www\./, "");
+
+// ---- ファンブランド別の月の数字（2026-12-07〜、claude/PM依頼_週次の数字をProjectsへとブランド別クリック_2026-12-07.md） ----
+// ブランドは data/catalog.csv（official=false）と data/product_lines.csv の maker から、サイトのブランドのページと同じ決まりで作る（fanBrands）。
+// 店：そのブランドの品の出典でいちばん多いサイト（ブランドのページの「Shop」と同じ）。ほかに品の出典に出てくるホスト名もそのブランドの店として数える。
+// 閲覧：/brands/<slug> と、そのブランドの品の商品ページ（/<作品>/item/<sku>）の、人のページビュー（Web Analytics）。
+export function brandTargets(root = ROOT) {
+  const data = join(root, "data");
+  // 取り下げた品（listing_scope.csv の withdrawn）はサイトに出ていないので数えない
+  const withdrawn = new Set(loadCsv(data, "listing_scope.csv").records.filter((r) => r.scope === "withdrawn").map((r) => r.sku_id));
+  const catalog = loadCsv(data, "catalog.csv").records.filter((s) => !withdrawn.has(s.sku_id));
+  const lines = new Map(loadCsv(data, "product_lines.csv").records.map((l) => [l.line_id, l]));
+  const seriesPath = Object.fromEntries(seriesPathsByIp(root));
+  return fanBrands(catalog, lines).map((b) => {
+    const hosts = new Set();
+    if (b.shop) hosts.add(bareHost(new URL(b.shop).hostname));
+    for (const s of b.items) for (const u of String(s.source_url || "").split(/\s*\|\s*/)) { try { hosts.add(bareHost(new URL(u).hostname)); } catch { /* skip */ } }
+    const paths = new Set([b.path, ...b.items.filter((s) => seriesPath[s.ip]).map((s) => `${seriesPath[s.ip]}item/${encodeURIComponent(s.sku_id)}`)]);
+    return { name: b.name, slug: b.slug, hosts: [...hosts].sort(), paths, items: b.items.length };
+  });
+}
+function seriesPathsByIp(root) {
+  const rows = parseCsv(readFileSync(join(root, "data/ips.csv"), "utf8"));
+  const h = rows[0];
+  return rows.slice(1).filter((r) => r[h.indexOf("path")]).map((r) => [r[h.indexOf("ip")], r[h.indexOf("path")]]);
+}
+const normPath = (p) => decodeURIComponent(String(p || "")).replace(/\/+$/, "").replace(/\.html$/, "") || "/";
+
+/** clickNames：KV の click:* のキー、pv：{ ok, groups: [{ path, count }] } か { ok:false, reason } */
+export function summarizeBrands(targets, clickNames, fromMs, toMs, pv) {
+  const rows = targets.map((t) => ({ name: t.name, slug: t.slug, hosts: t.hosts, items: t.items, clicks: 0, clicks_brand: 0, views: pv.ok ? 0 : null }));
+  for (const n of clickNames) {
+    const c = parseClickKey(n);
+    const t = c ? Date.parse(c.at) : NaN;
+    if (!c || t < fromMs || t >= toMs) continue;
+    const host = bareHost(c.d);
+    targets.forEach((tg, i) => {
+      if (!tg.hosts.includes(host)) return;
+      rows[i].clicks++;
+      if (c.k === "brand") rows[i].clicks_brand++;
+    });
+  }
+  if (pv.ok) {
+    targets.forEach((tg, i) => {
+      const want = new Set([...tg.paths].map(normPath));
+      for (const g of pv.groups) if (want.has(normPath(g.path))) rows[i].views += g.count;
+    });
+  }
+  return rows;
+}
+// 取りこぼしを直した日（この日より前のクリックは少なく出る）
+export const BRAND_CLICK_FIXES = [
+  ["2026-12-03", "PR #161：ファンメイドの品の店・出典のリンクを「ファンブランドの店」（brand）として数え始めた"],
+  ["2026-12-03", "PR #166：ブランドのページ（/brands/…）にクリックを送る仕組みを入れた。これより前は、ブランドのページからのクリックを数えていない"],
+];
+export function renderBrands(rows, fromDay, toDay, pv, only = null) {
+  const list = rows.filter((r) => !only || r.slug === only || r.name.toLowerCase() === String(only).toLowerCase());
+  const lines = [`### ファンブランド別（${fromDay}〜${toDay}、UTC）`, ""];
+  lines.push("| ブランド | 店へのクリック | うち「ファンブランドの店」の印 | 商品ページとブランドのページの閲覧（人） |", "|---|---:|---:|---:|");
+  for (const r of list.sort((a, b) => b.clicks - a.clicks || a.name.localeCompare(b.name))) lines.push(`| ${r.name}（${r.hosts.join(", ") || "店の URL 無し"}） | ${r.clicks} | ${r.clicks_brand} | ${r.views === null ? "取れない" : r.views} |`);
+  if (!list.length) lines.push("| （該当なし） | 0 | 0 | 0 |");
+  lines.push("");
+  lines.push("- 店へのクリック：行き先のホスト名がそのブランドの店（品の出典のサイト）だったクリックの合計（出典・ファンブランドの店などの種類を問わない）。");
+  lines.push("- 閲覧：Cloudflare Web Analytics の人のページビュー。/brands/<ブランド> と、そのブランドの品の商品ページの合計。");
+  if (!pv.ok) lines.push(`- 閲覧が「取れない」理由：${pv.reason}`);
+  const caution = BRAND_CLICK_FIXES.filter(([d]) => d > fromDay);
+  if (caution.length) {
+    lines.push("", "**注意：この期間の途中で、クリックの取りこぼしを直している。** 直す前の日のクリックは少なく出ている。");
+    for (const [d, t] of caution) lines.push(`- ${d}：${t}`);
+  }
+  return lines.join("\n");
+}
+
 
 export function summarizeUsage(entries, sinceMs) {
   const out = { total: 0, by_group: { external: 0, internal: 0, crawler: 0, web: 0 }, by_tool: {}, by_client: {}, tool_by_group: {} };
@@ -225,10 +305,8 @@ export function seriesOfPath(path, paths) {
   return "(そのほか)";
 }
 
-async function pageViews(hours) {
+async function rumGroups(since, until) {
   const acc = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const until = new Date();
-  const since = new Date(until.getTime() - hours * 3600000);
   const query = `query($acc: String!, $since: Time!, $until: Time!) {
     viewer { accounts(filter: { accountTag: $acc }) {
       rumPageloadEventsAdaptiveGroups(limit: 5000, filter: { datetime_geq: $since, datetime_lt: $until, requestHost: "merchgraph.app" }) {
@@ -240,19 +318,26 @@ async function pageViews(hours) {
   try {
     const r = await cf("/graphql", { method: "POST", body: JSON.stringify({ query, variables: { acc, since: since.toISOString(), until: until.toISOString() } }) });
     if (r.errors?.length) return { ok: false, reason: r.errors.map((e) => e.message).join("; ").slice(0, 200) };
-    const groups = r.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups ?? [];
+    const groups = (r.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups ?? []).map((g) => ({ path: g.dimensions.requestPath, count: g.count }));
     if (!groups.length) return { ok: false, reason: "Web Analytics のページビューが0件（merchgraph.app で Web Analytics が有効になっていない可能性）" };
-    const paths = seriesPaths();
-    const by = {};
-    let total = 0;
-    for (const g of groups) {
-      total += g.count;
-      bump(by, seriesOfPath(g.dimensions.requestPath, paths), g.count);
-    }
-    return { ok: true, total, by_series: by };
+    return { ok: true, groups };
   } catch (e) {
     return { ok: false, reason: String(e.message).slice(0, 200) };
   }
+}
+
+async function pageViews(hours) {
+  const until = new Date();
+  const r = await rumGroups(new Date(until.getTime() - hours * 3600000), until);
+  if (!r.ok) return r;
+  const paths = seriesPaths();
+  const by = {};
+  let total = 0;
+  for (const g of r.groups) {
+    total += g.count;
+    bump(by, seriesOfPath(g.path, paths), g.count);
+  }
+  return { ok: true, total, by_series: by };
 }
 
 // ---- 表にする ----
@@ -274,6 +359,7 @@ export function renderPeriod(period, clicks, usage, pv, { internalSeen, refs = n
     if (refs.clicks) lines.push(`印つきで来た人の外部リンクのクリック：${refs.clicks.total}件`, "", table("印 × 行き先の種類", refs.clicks.by_ref_kind), "");
   }
   lines.push(`**外部リンクのクリック：${clicks.total}件**`, "", table("行き先の種類", clicks.by_kind, CLICK_KIND_LABELS), "", table("作品", clicks.by_series), "");
+  if (Object.keys(clicks.by_brand_domain ?? {}).length) lines.push(table("ファンブランドの店（行き先のホスト名）", clicks.by_brand_domain), "");
   lines.push(`**MCP の利用：${usage.total}件**`, "");
   if (internalSeen) {
     lines.push(table("呼び出し元", usage.by_group, GROUP_LABELS), "");
@@ -334,8 +420,26 @@ function post(body) {
   return gh(["issue", "comment", String(num), "--repo", repo, "--body-file", file]);
 }
 
+/** --from YYYY-MM-DD --to YYYY-MM-DD（両端を含む、UTC）：ファンブランド別のクリックと閲覧（月1回、ブランドへの報告用） */
+async function brandsMain(args) {
+  const arg = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
+  const fromDay = arg("--from");
+  const toDay = arg("--to") || new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDay || "") || !/^\d{4}-\d{2}-\d{2}$/.test(toDay)) throw new Error("--from と --to は YYYY-MM-DD で書いてください");
+  const fromMs = Date.parse(`${fromDay}T00:00:00Z`);
+  const toMs = Math.min(Date.parse(`${toDay}T00:00:00Z`) + 86400000, Date.now());
+  const clickNames = await listKeys("click:");
+  const pv = await rumGroups(new Date(fromMs), new Date(toMs));
+  const rows = summarizeBrands(brandTargets(), clickNames, fromMs, toMs, pv);
+  const today = new Date().toISOString().slice(0, 10);
+  const full = [`## ${today} ファンブランド別の数字（${fromDay}〜${toDay}）`, "", "合計の数字だけ（1件ごとの記録・IP・個人を特定できるものは載せない）。", "", renderBrands(rows, fromDay, toDay, pv, arg("--brand"))].join("\n");
+  console.log(full);
+  if (args.includes("--post")) console.log(`\n投稿しました: ${post(full)}`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  if (args.includes("--from")) return brandsMain(args);
   // 期間：--days N（日）と --hours N（時間）。何度でも並べられる。無ければ直近7日
   const hoursList = args.flatMap((a, i) => (a === "--days" ? [Number(args[i + 1]) * 24] : a === "--hours" ? [Number(args[i + 1])] : [])).filter((n) => n > 0);
   if (!hoursList.length) hoursList.push(7 * 24);

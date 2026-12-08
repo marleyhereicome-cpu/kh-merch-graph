@@ -16,6 +16,18 @@ on:
         description: "数字を入れると直近N時間だけを数える（例: 48。投稿の効果を見る手動の集計）。空なら週次と同じ"
         type: string
         default: ""
+      from:
+        description: "ファンブランド別の月の数字：始めの日 YYYY-MM-DD（例 2026-12-01）。入れると、このモードだけ動く"
+        type: string
+        default: ""
+      to:
+        description: "ファンブランド別の月の数字：終わりの日 YYYY-MM-DD（その日を含む。例 2026-12-31）。空なら今日まで"
+        type: string
+        default: ""
+      brand:
+        description: "ファンブランドを1つに絞る（例 six-on-clothing）。空なら全ブランド"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -39,8 +51,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASELINE: ${{ inputs.baseline }}
           HOURS: ${{ inputs.hours }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          BRAND: ${{ inputs.brand }}
         run: |
-          if [ -n "$HOURS" ]; then
+          if [ -n "$FROM" ]; then
+            for v in "$FROM" "$TO"; do case "$v" in (""|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; (*) echo "日付は YYYY-MM-DD で: $v"; exit 1;; esac; done
+            case "$BRAND" in (*[!a-z0-9-]*) echo "brand は英小文字・数字・ハイフンだけ: $BRAND"; exit 1;; esac
+            set -- --from "$FROM"
+            [ -n "$TO" ] && set -- "$@" --to "$TO"
+            [ -n "$BRAND" ] && set -- "$@" --brand "$BRAND"
+            node scripts/weekly-metrics.mjs "$@" --post
+          elif [ -n "$HOURS" ]; then
             case "$HOURS" in (*[!0-9]*) echo "hours は数字だけにしてください: $HOURS"; exit 1;; esac
             node scripts/weekly-metrics.mjs --hours "$HOURS" --post
           elif [ "$BASELINE" = "true" ]; then
