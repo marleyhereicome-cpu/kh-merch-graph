@@ -4158,3 +4158,21 @@ se-kh-lightup-keyblade-oathkeeper-2027,catalog,2026-12-07,catalog_additions_king
 se-kh-lightup-keyblade-oblivion-2027,catalog,2026-12-07,catalog_additions_kingdom-hearts_lead_2026-12-07,発売2027年2月5日(発売日は変わる場合ありと記載)。スクウェア・エニックス e-STORE の商品ページ(①)で確認。JANの記載なし。リード受付(Marley提供リンク)2026-12-07。
 loft-kh-goods-collection-2026-12,product_lines,2026-12-07,無人マージ,catalog_additions_kingdom-hearts_lead_2026-12-07 で作成
 se-kh-lightup-keyblade-2027,product_lines,2026-12-07,無人マージ,catalog_additions_kingdom-hearts_lead_2026-12-07 で作成
+se-kh-walking-2026,product_lines,2026-12-08,PM依頼 2026-12-07,"ラインを新しく作った。GAME Watch の記事（https://game.watch.impress.co.jp/docs/news/2162055.html）が WALKING シリーズ3品の発売元をスクウェア・エニックスとし、価格（3,850円・2,035円・715円）もカタログと一致（PM が 2026-12-07 に確認）。ロフトは先行販売の店。記事に発売日の記載がないので release_date は空欄。"
+loft-kh-2026-foil-clasp-pouch-dec,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-foil-reel-pass-case,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-foil-keychain,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-ballpoint-pen,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-rubber-light-keychain,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-secret-slider-pouch,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-foil-clasp-pouch-jan,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-folding-glasses-case,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-foil-fragment-case,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-rubber-coaster-keyblade,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-secret-slide-can,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-tote-walking,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-tote-walking,catalog,2026-12-08,PM依頼 2026-12-07,line_id を loft-kh-goods-collection-2026-12 から se-kh-walking-2026 に替えた（発売元はスクウェア・エニックス、GAME Watch の記事による。ロフトは先行販売の店）。sku_id・名前・価格・出典・notes は変えていない。
+loft-kh-2026-canvas-pouch-walking,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-canvas-pouch-walking,catalog,2026-12-08,PM依頼 2026-12-07,line_id を loft-kh-goods-collection-2026-12 から se-kh-walking-2026 に替えた（発売元はスクウェア・エニックス、GAME Watch の記事による。ロフトは先行販売の店）。sku_id・名前・価格・出典・notes は変えていない。
+loft-kh-2026-one-mark-collection-walking,catalog,2026-12-08,PM依頼 2026-12-07,typical_channels を空欄から loft|mercari|yahoo_auctions にした（channels.csv に loft を足した。ファミリーマートの行と同じ扱い）。
+loft-kh-2026-one-mark-collection-walking,catalog,2026-12-08,PM依頼 2026-12-07,line_id を loft-kh-goods-collection-2026-12 から se-kh-walking-2026 に替えた（発売元はスクウェア・エニックス、GAME Watch の記事による。ロフトは先行販売の店）。sku_id・名前・価格・出典・notes は変えていない。
