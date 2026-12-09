@@ -43,6 +43,11 @@ describe("MCP usage summary", () => {
     for (const c of ["mcpbeat", "kitscout-livecheck", "agent-index", "agent-index-probe", "mcp-ad-measurement", "merchgraph-probe"]) expect(callerGroup({ client: c }), c).toBe("crawler");
     for (const c of ["claude-user", "curl", "node", "python-httpx2"]) expect(callerGroup({ client: c }), c).toBe("external");
   });
+  it("counts names with verify or directory as crawlers (2026-12-09)", () => {
+    for (const c of ["storkmcpdirectory", "agent2tool-verify", "SomeDirectoryBot", "MCP-Directory-Check"]) expect(callerGroup({ client: c }), c).toBe("crawler");
+    for (const c of ["claude-user"]) expect(callerGroup({ client: c }), c).toBe("external");
+    expect(callerGroup({ client: "merchgraph-web" })).toBe("web");
+  });
   it("splits callers into external / internal / crawler / web", () => {
     expect(entries.map(callerGroup)).toEqual(["external", "internal", "crawler", "web", "external"]);
     const s = summarizeUsage(entries, NOW - 7 * DAY);
@@ -104,9 +109,9 @@ describe("internal caller marker (?src=internal)", () => {
 });
 
 describe("workflow", () => {
-  it("runs Mondays 07:00 UTC and by hand, and can write issues", () => {
+  it("runs Sundays 07:00 UTC (moved from Monday 2026-12-09) and by hand, and can write issues", () => {
     const y = readFileSync(".github/workflows/weekly-metrics.yml", "utf8");
-    expect(y).toContain('cron: "0 7 * * 1"');
+    expect(y).toContain('cron: "0 7 * * 0"');
     expect(y).toContain("workflow_dispatch");
     expect(y).toContain("issues: write");
   });

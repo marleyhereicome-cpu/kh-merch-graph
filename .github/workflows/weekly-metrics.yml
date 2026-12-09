@@ -1,11 +1,11 @@
 # 週次の数字（2026-12-03〜）。外部リンクのクリック・MCP の利用・サイトの訪問を数え、
 # GitHub の Issue「Weekly metrics」に1週1コメントで書く（scripts/weekly-metrics.mjs）。合計の数字だけ。
-# 毎週月曜 07:00 UTC（日本時間 16:00）。手動でも動かせる（Actions → Weekly metrics → Run workflow）。
+# 毎週日曜 07:00 UTC（日本時間 16:00）。2026-12-09 に月曜から移した（定時実行が十数時間遅れても、月曜 9:00 の週次ダイジェストに間に合うように）。手動でも動かせる（Actions → Weekly metrics → Run workflow）。
 name: Weekly metrics
 
 on:
   schedule:
-    - cron: "0 7 * * 1"
+    - cron: "0 7 * * 0"
   workflow_dispatch:
     inputs:
       baseline:
