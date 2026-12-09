@@ -1588,12 +1588,10 @@ function splitChannels(detail) {
   return { known, other };
 }
 function channelsFor(detail) { return splitChannels(detail).known; }
-// 登録名がそのまま出ないよう、内部 ID（例: sugoi_collection）は読める名前にする（2026-11-12、F-02）
-const CHANNEL_NAMES = {
-  sugoi_collection: 'Sugoi Collection', six_on_clothing: 'SIX ON Clothing', samantha_thavasa: 'Samantha Thavasa',
-  figpin_official: 'FiGPiN', supergroupies_official: 'SuperGroupies', crunchyroll_store: 'Crunchyroll Store', fo_online: 'F.O.Online Store',
-  amazon_us: 'Amazon.com', disneyland_resort: 'Disneyland Resort', walt_disney_world: 'Walt Disney World',
-};
+// 入手先の表示名：data/channels.csv の label_en からビルド時に書き込む（2026-12-09〜。前は手で持つ対応表）。
+// 表示名が空の店（取り下げた店など）は書き込まない。取り下げた品はデータ（build:data）から除かれるので、画面に出ることも無い。
+// 取り下げた店の名前をページに残さないため、隠す店の一覧も書き込まない（2026-12-09）。
+const CHANNEL_NAMES = {{channel_names_json}};
 function channelDisplayName(name) {
   const s = String(name);
   if (CHANNEL_NAMES[s]) return CHANNEL_NAMES[s];

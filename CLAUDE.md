@@ -96,6 +96,7 @@ ip-config/<ip>/  作品ごとの設定（文言の差分・季節企画・BGM・
 - 行は消さずに、`data/listing_scope.csv` にその品の `sku_id,withdrawn,<理由>,<日付>` を書く（brand_only の行があれば withdrawn に替える）。build:data が JSON から除くので、Web版と MCP のどこにも出なくなる（商品ページ・ブランドのページは 404）。
 - 画像は `web/<作品>/images.json` から外し、外した URL と取り下げの経緯を `data/notes_history.csv` に1行ずつ残す（再掲載のときに戻せるように）。images.json の件数が減るので、データ消失チェックを通すには PR のコミットに `[allow-data-removal]` が要る（取り下げ依頼による削除だと PR 本文に書く）。
 - 再掲載するときは、listing_scope.csv のその行を消し、images.json に URL を戻す。詳しくは docs/SPEC.md §2.17。
+- 取り下げた店が入手先（`data/channels.csv`）にあるときは、その行の `label_en`（表示名）を空にする（画面に名前が出なくなる。行は消さない）。再掲載のときは `label_en` に表示名を戻す（元の表示名は git の履歴で分かる）。
 
 ### notes と作業の記録（`data/notes_history.csv`、2026-12-03〜）
 - catalog.csv・product_lines.csv の `notes` には、**利用者に見せてよい文だけ**を書く（MCP の explain_product がそのまま返す）。
