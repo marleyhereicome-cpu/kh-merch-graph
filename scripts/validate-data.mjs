@@ -48,6 +48,8 @@ const SCHEMAS = {
   "channels.csv": [
     "channel_name", "channel_type", "country", "search_url_template",
     "proxy_required", "source_url",
+    // 画面に出す表示名（2026-12-09〜）。空の店は画面に出さない（取り下げた店など）。validate が警告する
+    "label_en",
   ],
   "coverage_sample.csv": ["listing_title", "lang", "platform", "price", "currency", "collected"],
   "out_of_scope_keywords.csv": ["keyword", "reason", "message_en", "notes"],
@@ -618,6 +620,17 @@ function main() {
       if (noIp.length > 0) console.log(`  ! ip が空欄のラインが ${noIp.length} 行あります（商品の ip との突き合わせができません）: ${noIp.join(", ")}`);
       errorCount += issues.filter((i) => i.type === "unknown_ip").length;
       warningCount += issues.filter((i) => i.type !== "unknown_ip").length + (noIp.length > 0 ? 1 : 0);
+      console.log("");
+    }
+  }
+
+  // channels.csv の表示名（label_en）が空の店（2026-12-09〜）。画面には名前を出さない（内部名も出さない）
+  if (loaded["channels.csv"]) {
+    const empty = loaded["channels.csv"].records.filter((r) => !String(r.label_en || "").trim()).map((r) => r.channel_name);
+    if (empty.length) {
+      console.log("## channels.csv の label_en");
+      console.log(`  ! 表示名が空の店が ${empty.length} 件あります（画面には出しません。取り下げた店でなければ表示名を入れてください）: ${empty.join(", ")}`);
+      warningCount += 1;
       console.log("");
     }
   }

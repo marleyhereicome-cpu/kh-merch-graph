@@ -1,31 +1,65 @@
-channel_name,channel_type,country,search_url_template,proxy_required,source_url
-mercari,secondhand,JP,https://jp.mercari.com/search?keyword={q},yes,https://jp.mercari.com/
-yahoo_auctions,secondhand,JP,https://auctions.yahoo.co.jp/search/search?p={q},yes,https://auctions.yahoo.co.jp/
-surugaya,secondhand,JP,https://www.suruga-ya.jp/search?category=&search_word={q},yes,https://www.suruga-ya.jp/
-mandarake,secondhand,JP,https://order.mandarake.co.jp/order/listPage/list?keyword={q},yes,https://order.mandarake.co.jp/
-amiami,new,JP,https://www.amiami.com/eng/search/list/?s_keywords={q},no,https://www.amiami.com/
-e-store,new,JP,https://store.jp.square-enix.com/estore/g/search/?keyword={q},yes,https://store.jp.square-enix.com/
-tokyo_otaku_mode,western,US,https://otakumode.com/shop/search?q={q},no,https://otakumode.com/
-ebay,western,US,https://www.ebay.com/sch/i.html?_nkw={q},no,https://www.ebay.com/
-hot_topic,western,US,https://www.hottopic.com/search?query={q},no,https://www.hottopic.com/
-buyee,proxy,JP,https://buyee.jp/item/search/query/{q},no,https://buyee.jp/
-zenmarket,proxy,JP,https://zenmarket.jp/en/search?q={q},no,https://zenmarket.jp/
-graniph,new,JP,https://www.graniph.com/item?keyword={q},no,https://www.graniph.com/other/global-shipping-guidance-en
-six_on_clothing,western,US,,no,https://www.sixonclothing.com/
-sugoi_collection,western,US,,no,https://sugoicollections.com/
-fo_online,new,JP,,no,https://fo-online.jp/
-sakazen,new,JP,,no,https://prtimes.jp/main/html/rd/p/000000083.000063432.html
-breeze,new,JP,,no,https://animeanime.jp/article/2025/12/23/94676.html
-dragon_ball_store,new,JP,,yes,https://www.inside-games.jp/article/2026/08/07/185858.html
-amazon_jp,new,JP,https://www.amazon.co.jp/s?k={q},no,https://www.amazon.co.jp/
-funko,western,US,,no,https://funko.com/
-jump_shop,new,JP,,yes,https://animeanime.jp/article/2026/06/14/100031.html
-familymart,new,JP,,yes,https://www.family.co.jp/
-shimamura,new,JP,,yes,https://www.shimamura.gr.jp/
-spirit_jersey,western,US,,no,https://www.spiritjersey.com/
-loga,western,TH,,no,https://logaworld.com/
-game_center,new,JP,,yes,https://www.inside-games.jp/article/2026/07/13/184461.html
-crunchyroll_store,western,US,,no,https://store.crunchyroll.com/
-uniqlo,new,JP,,yes,https://www.uniqlo.com/jp/ja/
-monkastudios,western,DE,,no,https://monkastudios.com/
-loft,new,JP,,yes,https://www.loft.co.jp/
+channel_name,channel_type,country,search_url_template,proxy_required,source_url,label_en
+mercari,secondhand,JP,https://jp.mercari.com/search?keyword={q},yes,https://jp.mercari.com/,Mercari
+yahoo_auctions,secondhand,JP,https://auctions.yahoo.co.jp/search/search?p={q},yes,https://auctions.yahoo.co.jp/,Yahoo! Auctions
+surugaya,secondhand,JP,https://www.suruga-ya.jp/search?category=&search_word={q},yes,https://www.suruga-ya.jp/,Suruga-ya
+mandarake,secondhand,JP,https://order.mandarake.co.jp/order/listPage/list?keyword={q},yes,https://order.mandarake.co.jp/,Mandarake
+amiami,new,JP,https://www.amiami.com/eng/search/list/?s_keywords={q},no,https://www.amiami.com/,AmiAmi
+e-store,new,JP,https://store.jp.square-enix.com/estore/g/search/?keyword={q},yes,https://store.jp.square-enix.com/,Square Enix e-STORE
+tokyo_otaku_mode,western,US,https://otakumode.com/shop/search?q={q},no,https://otakumode.com/,Tokyo Otaku Mode
+ebay,western,US,https://www.ebay.com/sch/i.html?_nkw={q},no,https://www.ebay.com/,eBay
+hot_topic,western,US,https://www.hottopic.com/search?query={q},no,https://www.hottopic.com/,Hot Topic
+buyee,proxy,JP,https://buyee.jp/item/search/query/{q},no,https://buyee.jp/,Buyee
+zenmarket,proxy,JP,https://zenmarket.jp/en/search?q={q},no,https://zenmarket.jp/,ZenMarket
+graniph,new,JP,https://www.graniph.com/item?keyword={q},no,https://www.graniph.com/other/global-shipping-guidance-en,graniph
+six_on_clothing,western,US,,no,https://www.sixonclothing.com/,Six On Clothing
+sugoi_collection,western,US,,no,https://sugoicollections.com/,
+fo_online,new,JP,,no,https://fo-online.jp/,F.O.Online Store
+sakazen,new,JP,,no,https://prtimes.jp/main/html/rd/p/000000083.000063432.html,Sakazen
+breeze,new,JP,,no,https://animeanime.jp/article/2025/12/23/94676.html,BREEZE
+dragon_ball_store,new,JP,,yes,https://www.inside-games.jp/article/2026/08/07/185858.html,Dragon Ball Store
+amazon_jp,new,JP,https://www.amazon.co.jp/s?k={q},no,https://www.amazon.co.jp/,Amazon.co.jp
+funko,western,US,,no,https://funko.com/,Funko
+jump_shop,new,JP,,yes,https://animeanime.jp/article/2026/06/14/100031.html,JUMP SHOP
+familymart,new,JP,,yes,https://www.family.co.jp/,FamilyMart
+shimamura,new,JP,,yes,https://www.shimamura.gr.jp/,Shimamura
+spirit_jersey,western,US,,no,https://www.spiritjersey.com/,Spirit Jersey
+loga,western,TH,,no,https://logaworld.com/,LOGA
+game_center,new,JP,,yes,https://www.inside-games.jp/article/2026/07/13/184461.html,Game centers (prize)
+crunchyroll_store,western,US,,no,https://store.crunchyroll.com/,Crunchyroll Store
+uniqlo,new,JP,,yes,https://www.uniqlo.com/jp/ja/,UNIQLO
+monkastudios,western,DE,,no,https://monkastudios.com/,Monka Studios
+loft,new,JP,,yes,https://www.loft.co.jp/,Loft
+square_enix_estore,new,JP,,yes,https://store.jp.square-enix.com/,Square Enix e-STORE
+gamestop,western,US,,no,https://www.gamestop.com/,GameStop
+bigbadtoystore,western,US,,no,https://www.bigbadtoystore.com/,BigBadToyStore
+boxlunch,western,US,,no,https://www.boxlunch.com/,BoxLunch
+walmart,western,US,,no,https://www.walmart.com/,Walmart
+hottopic,western,US,,no,https://www.hottopic.com/,Hot Topic
+amazon,western,US,,no,https://www.amazon.com/,Amazon
+amazon_us,western,US,,no,https://www.amazon.com/,Amazon.com
+figpin_official,western,US,,no,https://figpin.com/,FiGPiN
+figpin,western,US,,no,https://figpin.com/,FiGPiN
+supergroupies_official,new,JP,,no,https://www.super-groupies.com/,SuperGroupies
+samantha_thavasa,new,JP,,yes,https://www.samantha.co.jp/,Samantha Thavasa
+u-treasure,new,JP,,yes,https://www.u-treasure.jp/,U-TREASURE
+animate,new,JP,,yes,https://www.animate-onlineshop.jp/,animate
+shopdisney,western,US,,no,https://www.shopdisney.com/,shopDisney
+sideshow,western,US,,no,https://www.sideshow.com/,Sideshow
+toywiz,western,US,,no,https://toywiz.com/,ToyWiz
+yahoo,secondhand,JP,,yes,https://auctions.yahoo.co.jp/,Yahoo! Auctions
+disneyland_resort,western,US,,no,https://disneyland.disney.go.com/,Disneyland Resort
+walt_disney_world,western,US,,no,https://disneyworld.disney.go.com/,Walt Disney World
+kohls,western,US,,no,https://www.kohls.com/,Kohl's
+calnamur,new,JP,,yes,https://calnamur.com/,CALNAMUR
+jumpichiban,western,US,,no,https://jumpichiban.com/,jumpichiban.com
+aniplexplus,new,JP,,yes,https://www.aniplexplus.com/,ANIPLEX+
+maxgaming,western,EU,,no,https://www.maxgaming.com/,MaxGaming
+megahobby,new,JP,,no,https://en.megahobby.jp/,MegaHobby
+bandai_namco_amusement,new,JP,,yes,https://bandainamco-am.co.jp/,Bandai Namco Amusement
+movic,new,JP,,yes,https://www.movic.jp/,Movic
+cospa,new,JP,,yes,https://www.cospa.com/,COSPA
+ichiban_kuji_online,new,JP,,yes,https://1kuji.com/,Ichiban Kuji Online
+swordslice,western,US,,no,https://swordslice.com/,SwordSlice
+darksideapparel,western,US,,no,https://darksideapparel.shop/,Darkside Apparel
+tamashii_web,new,JP,,no,https://tamashiiweb.com/,TAMASHII WEB
+amnibus,new,JP,,no,https://amnibus.com/,AMNIBUS

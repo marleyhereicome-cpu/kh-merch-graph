@@ -85,16 +85,11 @@ const CURRENCY_SYMBOL = { JPY: "¥", USD: "$", GBP: "£", EUR: "€" };
 const GLOBAL_APP_KEYS = new Set(["mercari", "surugaya"]);
 const GLOBAL_APP_NOTE =
   "For Mercari and Suruga-ya items, Mercari's official global app (available in the US, Taiwan and Hong Kong as of 2026) may let you buy directly without a forwarding service. Availability depends on your country and the item.";
-const CHANNEL_LABEL = {
-  mercari: "Mercari", yahoo_auctions: "Yahoo! Auctions", surugaya: "Suruga-ya", mandarake: "Mandarake", amiami: "AmiAmi",
-  "e-store": "Square Enix e-STORE", square_enix_estore: "Square Enix e-STORE", tokyo_otaku_mode: "Tokyo Otaku Mode",
-  ebay: "eBay", hot_topic: "Hot Topic", buyee: "Buyee", zenmarket: "ZenMarket", graniph: "graniph", gamestop: "GameStop",
-  bigbadtoystore: "BigBadToyStore", boxlunch: "BoxLunch", walmart: "Walmart",
-  // 2026-11-12（F-02）：catalog.csv の typical_channels に出てくる内部 ID の表示名
-  sugoi_collection: "Sugoi Collection", six_on_clothing: "SIX ON Clothing", samantha_thavasa: "Samantha Thavasa",
-  figpin_official: "FiGPiN", supergroupies_official: "SuperGroupies", crunchyroll_store: "Crunchyroll Store", fo_online: "F.O.Online Store",
-  amazon_us: "Amazon.com", disneyland_resort: "Disneyland Resort", walt_disney_world: "Walt Disney World",
-};
+// 入手先の表示名は data/channels.csv の label_en から作る（2026-12-09〜。前は手で持つ対応表だった）。
+// label_en が空の店（取り下げた店など）は CHANNEL_HIDDEN に入れ、画面に名前を出さない（内部名も出さない）。
+const CHANNEL_ROWS = existsSync(join(ROOT, "src/data/channels.json")) ? JSON.parse(readFileSync(join(ROOT, "src/data/channels.json"), "utf8")) : [];
+export const CHANNEL_LABEL = Object.fromEntries(CHANNEL_ROWS.filter((r) => String(r.label_en || "").trim()).map((r) => [r.channel_name, r.label_en.trim()]));
+export const CHANNEL_HIDDEN = new Set(CHANNEL_ROWS.filter((r) => !String(r.label_en || "").trim()).map((r) => r.channel_name));
 // 日本国内にしか発送しないショップ（カタログページの CHANNELS で proxy: true のもの）
 const JAPAN_ONLY = new Set(["mercari", "yahoo_auctions", "surugaya", "mandarake", "e-store", "square_enix_estore"]);
 
@@ -203,7 +198,7 @@ function channelsOf(s) {
   for (const raw of splitPipe(s.typical_channels)) {
     for (const part of raw.split(",")) {
       const p = part.trim();
-      if (!p || ["jp", "us"].includes(p.toLowerCase())) continue;
+      if (!p || ["jp", "us"].includes(p.toLowerCase()) || CHANNEL_HIDDEN.has(p) || CHANNEL_HIDDEN.has(p.toLowerCase())) continue;
       const label = CHANNEL_LABEL[p] || CHANNEL_LABEL[p.toLowerCase()] || channelDisplayName(p);
       if (!names.some((n) => n.label === label)) names.push({ key: p, label });
     }

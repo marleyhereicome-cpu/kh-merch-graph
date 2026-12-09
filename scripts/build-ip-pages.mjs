@@ -16,6 +16,7 @@
 import { brandOnlySet, seriesVisible } from "./lib/listing-scope.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadCsv } from "./lib/csv.mjs";
 import { fileURLToPath } from "node:url";
 import { ROOT, joinList, loadIpConfig, loadIps, publicIps } from "./lib/ips.mjs";
 import { ORIGIN, renderIpPage, validateIpConfig } from "./lib/ip-pages.mjs";
@@ -91,6 +92,15 @@ const bannersFor = (x, root, catalogRows, opts) => {
   return evs.length ? EVENT_BANNER_CSS + evs.map((e) => eventBannerHtml(x, e, { root, catalogRows, ...opts })).join("") : "";
 };
 
+// 入手先の表示名（data/channels.csv の label_en、2026-12-09〜）。作品ページの JavaScript に書き込む。
+// 「</」で始まる文字が script を閉じないよう、< は \u003c にする。
+export function channelNameVars(root = ROOT) {
+  const rows = loadCsv(join(root, "data"), "channels.csv").records;
+  const names = Object.fromEntries(rows.filter((r) => r.label_en).map((r) => [r.channel_name, r.label_en]));
+  const js = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
+  return { channel_names_json: js(names) };
+}
+
 export function llmsTxt(template, ips) {
   const live = ips.filter((x) => x.status === "live");
   const soon = ips.filter((x) => x.status === "soon");
@@ -126,7 +136,7 @@ export function buildIpPages({ write = true, ips = loadIps(), root = ROOT, brand
     const cfg = loadIpConfig(x.ip, root);
     errors.push(...validateIpConfig(x, cfg));
     // JavaScript が動かないとき用の商品の一覧（2026-11-12、F-12）
-    const extra = { static_items: staticItemsHtml(x, catalogRows), event_links: bannersFor(x, root, catalogRows, { compact: true, ref: `${x.path.replace(/\//g, "")}-banner` }) };
+    const extra = { ...channelNameVars(root), static_items: staticItemsHtml(x, catalogRows), event_links: bannersFor(x, root, catalogRows, { compact: true, ref: `${x.path.replace(/\//g, "")}-banner` }) };
     for (const [f, t] of Object.entries(templates)) pages.push({ ip: x.ip, file: join("web", x.path, f), html: renderIpPage(t, x, cfg, { file: `${x.ip}/${f}`, extra }) });
   }
   if (errors.length) throw new Error(errors.join("\n"));
