@@ -1,5 +1,5 @@
 // 週次の数字（2026-12-03〜、claude/PM依頼_計測の直し_2026-12-03.md）。
-// GitHub Actions（.github/workflows/weekly-metrics.yml）が毎週月曜 UTC 7:00 と手動実行で動かし、
+// GitHub Actions（.github/workflows/weekly-metrics.yml）が毎週日曜 UTC 7:00（2026-12-09 に月曜から移した）と手動実行で動かし、
 // 合計の数字だけを GitHub の Issue「Weekly metrics」に1週1コメントで書く。
 //
 //   1. 外部リンクのクリック（Cloudflare KV の click:*。web-worker/clicks.ts が記録）：行き先の種類別・作品別
@@ -35,9 +35,9 @@ export const ISSUE_TITLE = "Weekly metrics";
 export const CLICK_KIND_LABELS = { source: "出典", market: "フリマ検索", proxy: "代行", shop: "公式ショップ・小売", brand: "ファンブランドの店" };
 
 // 巡回（死活監視・登録サイトの点検・ボット）のクライアント名。clientLabel（src/lib/usage-log.ts）の名前に当てる
-// 2026-12-03 の初回で見えた名前（kitscout-livecheck・agent-index・mcp-ad-measurement）、12-07 の agent2tool-verify も入れた。
+// 2026-12-03 の初回で見えた名前（kitscout-livecheck・agent-index・mcp-ad-measurement）、12-07 の agent2tool-verify（verify）、12-09 の storkmcpdirectory（directory）も入れた。
 // curl・node・python-httpx などの汎用の名前は、人が試している場合もあるので外部に数える。
-export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|livecheck|verify|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|measurement|agent-index|smithery|glama|pulsemcp|mcp-?registry/i;
+export const CRAWLER_RE = /mcpbeat|uptime|monitor|health|livecheck|verify|directory|pingdom|statuscake|checkly|bot|crawl|spider|scan|probe|measurement|agent-index|smithery|glama|pulsemcp|mcp-?registry/i;
 
 /** MCP の呼び出しの分け方：internal（内部）／crawler（巡回）／web（Web版の画面から）／external（外部） */
 export function callerGroup(e) {
@@ -401,7 +401,8 @@ async function collect(hoursList) {
   const parts = [];
   for (const h of hoursList) {
     const since = now - h * 3600000;
-    parts.push(renderPeriod(periodLabel(h), summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(h), { internalSeen, refs: { ...summarizeRefs(refRows, since), clicks: summarizeRefClicks(refClickRows, since) } }));
+    const range = `（${new Date(since).toISOString().slice(0, 16)}Z〜${new Date(now).toISOString().slice(0, 16)}Z）`;
+    parts.push(renderPeriod(periodLabel(h) + range, summarizeClicks(clickNames, since), summarizeUsage(usage, since), await pageViews(h), { internalSeen, refs: { ...summarizeRefs(refRows, since), clicks: summarizeRefClicks(refClickRows, since) } }));
   }
   return { body: parts.join("\n"), internalSeen };
 }
@@ -412,7 +413,7 @@ function post(body) {
   const found = JSON.parse(gh(["issue", "list", "--repo", repo, "--state", "all", "--search", `"${ISSUE_TITLE}" in:title`, "--json", "number,title", "--limit", "20"]));
   let num = found.find((i) => i.title === ISSUE_TITLE)?.number;
   if (!num) {
-    const url = gh(["issue", "create", "--repo", repo, "--title", ISSUE_TITLE, "--body", "週次の数字（scripts/weekly-metrics.mjs、毎週月曜 UTC 7:00）。1週1コメント。合計の数字だけで、1件ごとの記録・IP・個人を特定できるものは書かない。"]);
+    const url = gh(["issue", "create", "--repo", repo, "--title", ISSUE_TITLE, "--body", "週次の数字（scripts/weekly-metrics.mjs、毎週日曜 UTC 7:00）。1週1コメント。合計の数字だけで、1件ごとの記録・IP・個人を特定できるものは書かない。"]);
     num = Number(url.split("/").pop());
   }
   const file = join(tmpdir(), `weekly-metrics-${Date.now()}.md`);
