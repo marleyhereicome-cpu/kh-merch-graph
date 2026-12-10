@@ -4220,3 +4220,14 @@ jumpichiban-op-figure-robin-the-departure,catalog,2026-12-08,司令塔の決定 
 jumpichiban-op-figure-robin-glitter-glamours-splash-style,catalog,2026-12-08,司令塔の決定 2026-12-03（画像）,images.json（web/one-piece/images.json）から外した画像：https://cdn.shopify.com/s/files/1/0657/6164/0702/files/ONEPIECEGLITTER_GLAMOURSSPLASHSTYLE-NICOROBIN.jpg?v=1738177380
 jumpichiban-op-figure-shanks-grandista-redhair,catalog,2026-12-08,司令塔の決定 2026-12-03（画像）,images.json（web/one-piece/images.json）から外した画像：https://cdn.shopify.com/s/files/1/0657/6164/0702/files/ONEPIECEGRANDISTA-SHANKS_REDHAIR_-1.jpg?v=1739942993
 jumpichiban-op-figure-law-dxf-grandline-special,catalog,2026-12-08,司令塔の決定 2026-12-03（画像）,images.json（web/one-piece/images.json）から外した画像：https://cdn.shopify.com/s/files/1/0657/6164/0702/files/OnePieceDXFTheGrandlineSeries-SpecialTrafalgarLaw1.jpg?v=1755767763
+bandai-op-ichibankuji-unbreakable-law-lastone-law-corasan,catalog,2026-12-10,catalog_additions_one-piece_batch07_2026-12-10,line_idは推測値（既存のA賞=bandai-op-ichibankuji-unbreakable-law-a-lawと揃えた暫定値）、データマージ専用セッションで確認要。（無人マージ：A賞と同じくじの既存ライン bandai-op-ichibankuji-unbreakable-law-2025 に入れた）
+bandai-op-ichibankuji-futureislandegghead-burstofenergy-c-sanji,catalog,2026-12-10,catalog_additions_one-piece_batch07_2026-12-10,line_idは推測値、データマージ専用セッションで確認要。（無人マージ：同じくじの既存ラインが無いため新しいラインとして作成）
+bandai-op-figlife-yamikuro-teach,catalog,2026-12-10,catalog_additions_one-piece_batch07_2026-12-10,BANDAI SPIRITSプライズ公式ページ(bsp-prize.jp/item/2782210/)の写真は使用不可のため報道記事の画像を使用。
+funko-op-pop-nami-crying-80366,catalog,2026-12-10,catalog_additions_one-piece_batch07_2026-12-10,画像は公式サイト自体の配信元(demandwareのCDN)。ナミの西側正規品。msrp_jpyは未換算（fx_rates.csvでの換算をデータマージ専用セッションに依頼）。（無人マージ：USD 158.5 で換算し 2376）
+funko-op-pop-shanks-poster-71497,catalog,2026-12-10,catalog_additions_one-piece_batch07_2026-12-10,シャンクスの西側正規品カテゴリを拡充。msrp_jpyは未換算。（無人マージ：USD 158.5 で換算し 3961）
+bandai-op-ichibankuji-futureislandegghead-burstofenergy,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
+bandai-op-gashapon-wanpinomi-vol26,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
+bandai-op-figlife-yamikuro,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
+bandai-op-glitterglamours-nami-summerstyle,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
+funko-op-pop-nami-crying-80366,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
+funko-op-pop-shanks-poster-71497,product_lines,2026-12-10,無人マージ,catalog_additions_one-piece_batch07_2026-12-10 で作成
