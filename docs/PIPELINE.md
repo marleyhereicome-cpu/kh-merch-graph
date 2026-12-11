@@ -182,7 +182,7 @@ Claude は「承認の指示」がない限り `verified=true` を付けませ�
 - 書くもの：GitHub の Issue「Weekly metrics」に、合計の数字だけを1週1コメント。1件ごとの記録・IP・個人を特定できるものは書かない。
 - 分け方
   - クリックの行き先：出典（source）／フリマ検索（market）／代行（proxy）／公式ショップ・小売（shop）／ファンブランドの店（brand。ファンメイドの品の店・出典のリンク）
-  - MCP の呼び出し元：外部／内部（接続先 `https://mcp.merchgraph.app/mcp?src=internal` からの呼び出し）／巡回（mcpbeat など監視・登録サイト）／Web版の画面から
+  - MCP の呼び出し元：外部／内部（接続先 `https://mcp.merchgraph.app/mcp?src=internal` からの呼び出し）／巡回（mcpbeat など監視・登録サイト）／Web版の画面から／登録先の印（`?src=agensi` → 「Agensi（src=agensi）」。ほかの印も英数字とハイフンならその名前の行。2026-12-10〜）
   - 内部用の接続先からの呼び出しが1件も無い間は、内部と外部を合算して「区別なし」と書く。
 - 手動で動かす：Actions → 「Weekly metrics」→「Run workflow」。`baseline` に印を付けると直近7日と直近30日を書く（初回の基準）。
   - `hours` に数字（例 `48`）を入れると、直近N時間だけを数えて Issue に書く（投稿の効果を見るとき）。
