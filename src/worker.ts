@@ -50,7 +50,12 @@ export interface Env {
 // 利用ログの保存期間（秒）。90日を過ぎたら自動で消える。
 const USAGE_LOG_TTL_SECONDS = 60 * 60 * 24 * 90;
 
-// caller："internal"（内部用の接続先 /mcp?src=internal からの呼び出し。2026-12-03〜）か null
+// caller："internal"（内部用の接続先 /mcp?src=internal からの呼び出し。2026-12-03〜）、
+// 登録先の印（?src=agensi など。2026-12-10〜）か null
+export function callerOf(src: string | null): string | null {
+  if (!src || !/^[A-Za-z0-9-]{1,32}$/.test(src)) return null;
+  return src.toLowerCase();
+}
 function buildServer(env: Env, client: string, caller: string | null = null): McpServer {
   // 名前は Merchgraph（2026-11-12〜。以前は kh-merch-graph）。版は公式レジストリとそろえる（src/lib/server-info.ts）
   const server = new McpServer({ name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION }, { instructions: serverInstructions() });
@@ -168,7 +173,9 @@ export default {
     // Workers はリクエストごとにインスタンスが使い捨てのため、サーバーもリクエストごとに作る（ステートレス）。
     // 内部用の接続先（2026-12-03〜）：司令塔・PM・自動タスクのコネクタは https://mcp.merchgraph.app/mcp?src=internal を使う。
     // 利用ログに caller: "internal" を添え、週次の集計（scripts/weekly-metrics.mjs）で外部の利用と分ける。中身の答えは同じ。
-    const caller = url.searchParams.get("src") === "internal" ? "internal" : null;
+    // 登録先の印（2026-12-10〜）：?src=<英数字とハイフン、32字まで>（例 agensi・smithery）も、そのまま caller に残す。
+    // 週次の集計で「呼び出し元」の行として出る（Agensi のスキルの接続先は /mcp?src=agensi）。
+    const caller = callerOf(url.searchParams.get("src"));
     const server = buildServer(env, clientLabel(request.headers.get("user-agent"), request.headers.get("origin")), caller);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

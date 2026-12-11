@@ -13,7 +13,7 @@ Merchgraph is a knowledge-graph MCP server for Japanese IP merchandise. It curre
 - The user found an item on a Japanese site (Mercari, Yahoo! Auctions, Suruga-ya, Mandarake, Square Enix e-STORE…) and wants to know whether they can buy it from outside Japan.
 
 ## Setup
-This skill calls a hosted MCP server (Streamable HTTP, JSON-RPC 2.0) at `https://mcp.merchgraph.app/mcp`. Configure it as a custom MCP connector in your agent using that endpoint. No API key or account is required; all tools are free. (The older endpoint `https://kh-merch-graph.fandex.workers.dev/mcp` serves the same server.)
+This skill calls a hosted MCP server (Streamable HTTP, JSON-RPC 2.0) at `https://mcp.merchgraph.app/mcp?src=agensi`. Configure it as a custom MCP connector in your agent using that endpoint. No API key or account is required; all tools are free. (The older endpoint `https://kh-merch-graph.fandex.workers.dev/mcp` serves the same server.)
 
 ## Available tools
 - `resolve_listing` — takes a marketplace listing title (Japanese or English), plus an optional description excerpt, listing price in yen, and the platform it is listed on. Returns the most likely catalog SKUs with confidence, the condition terms explained, bootleg caution flags, how the price compares with the original, and `shipping`: whether the item or listing is only available from shops that ship within Japan, in which case a shipping-forwarding service is needed.

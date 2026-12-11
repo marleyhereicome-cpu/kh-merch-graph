@@ -45,9 +45,14 @@ export function callerGroup(e) {
   const c = String(e.client ?? "");
   if (c === "merchgraph-web") return "web";
   if (CRAWLER_RE.test(c)) return "crawler";
+  // 登録先の印（?src=agensi など、2026-12-10〜）：巡回でなければ、その印の名前の行に数える
+  if (typeof e.caller === "string" && /^[a-z0-9-]{1,32}$/.test(e.caller)) return `src:${e.caller}`;
   return "external";
 }
 export const GROUP_LABELS = { external: "外部", internal: "内部", crawler: "巡回", web: "Web版の画面から" };
+// 登録先の印の行の名前（決まった名前があるものだけ。無ければ印の値をそのまま出す）
+const SRC_LABELS = { agensi: "Agensi" };
+export const groupLabel = (g) => GROUP_LABELS[g] ?? (g.startsWith("src:") ? `${SRC_LABELS[g.slice(4)] ?? g.slice(4)}（src=${g.slice(4)}）` : g);
 
 /** click:<日時>:<種類>:<作品>:<ドメイン>:<乱数>（web-worker/clicks.ts の parseClickKey と同じ形） */
 export function parseClickKey(name) {
@@ -361,17 +366,18 @@ export function renderPeriod(period, clicks, usage, pv, { internalSeen, refs = n
   lines.push(`**外部リンクのクリック：${clicks.total}件**`, "", table("行き先の種類", clicks.by_kind, CLICK_KIND_LABELS), "", table("作品", clicks.by_series), "");
   if (Object.keys(clicks.by_brand_domain ?? {}).length) lines.push(table("ファンブランドの店（行き先のホスト名）", clicks.by_brand_domain), "");
   lines.push(`**MCP の利用：${usage.total}件**`, "");
+  const srcGroups = Object.keys(usage.by_group).filter((g) => g.startsWith("src:"));
   if (internalSeen) {
-    lines.push(table("呼び出し元", usage.by_group, GROUP_LABELS), "");
+    lines.push(table("呼び出し元", Object.fromEntries(Object.entries(usage.by_group).map(([g, n]) => [groupLabel(g), n]))), "");
   } else {
     // 内部用の接続先（?src=internal）がまだ使われていない間は、内部と外部を分けられない
     const g = usage.by_group;
-    lines.push(table("呼び出し元", { "外部・内部（区別なし）": g.external + g.internal, 巡回: g.crawler, "Web版の画面から": g.web }), "");
+    lines.push(table("呼び出し元", { "外部・内部（区別なし）": g.external + g.internal, 巡回: g.crawler, "Web版の画面から": g.web, ...Object.fromEntries(srcGroups.map((k) => [groupLabel(k), g[k]])) }), "");
     lines.push("※ 内部用の接続先（`/mcp?src=internal`）からの呼び出しがまだ無いため、内部と外部は合算（区別なし）。", "");
   }
   lines.push(table("ツール（全体）", usage.by_tool), "");
-  for (const g of ["external", "internal", "crawler", "web"]) {
-    if (usage.tool_by_group[g] && (internalSeen || g === "crawler" || g === "web")) lines.push(table(`ツール（${GROUP_LABELS[g]}）`, usage.tool_by_group[g]), "");
+  for (const g of ["external", "internal", "crawler", "web", ...srcGroups]) {
+    if (usage.tool_by_group[g] && (internalSeen || g === "crawler" || g === "web" || g.startsWith("src:"))) lines.push(table(`ツール（${groupLabel(g)}）`, usage.tool_by_group[g]), "");
   }
   if (!internalSeen && (usage.tool_by_group.external || usage.tool_by_group.internal)) {
     const merged = {};
