@@ -4237,3 +4237,5 @@ kh-25th-exhibition-admission-bonus-paperclip-3rd,catalog,2026-12-10,catalog_addi
 kh-25th-exhibition-admission-bonus-paperclip-3rd,product_lines,2026-12-10,無人マージ,catalog_additions_kingdomhearts_batch38_2026-12-10 で作成
 dst-kh3-select-sora-sark-2pack,product_lines,2026-12-10,修正CSV catalog_corrections_kingdomhearts_batch04_2026-12-10,release_date を 2019-01 で埋めた（confidence=estimated）。khwiki「Kingdom Hearts Select」ページの Series 3 表で、同じウェーブの「Sora (Space Paranoids)」が January 2019。Sark 単体の発売日の記載はなく、同梱2パックのため同月と推定。出典 https://khwiki.com/Kingdom_Hearts_Select
 figpin-kh-org13-mickey-562-2018,product_lines,2026-12-10,修正CSV catalog_corrections_kingdomhearts_batch04_2026-12-10,release_date を 2018-12 で埋めた（confidence=confirmed）。pinandpop.com の記録で 2018年12月発売。出典 https://pinandpop.com/pins/58828/figpin-kingdom-hearts-org13-mickey-562
+monkastudios-op-mihawk-blackbladeduelist,catalog,2026-12-11,catalog_additions_one-piece_pmfix_op-batch07_2026-12-10,画像: https://monkastudios.com/cdn/shop/files/mihawk-hero.jpg?v=1796820261
+monkastudios-op-mihawk-blackbladeduelist,product_lines,2026-12-11,無人マージ,catalog_additions_one-piece_pmfix_op-batch07_2026-12-10 で作成
